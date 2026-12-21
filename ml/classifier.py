@@ -1,0 +1,20 @@
+import torch.nn as nn
+from torchvision import models
+
+SUPPORTED_ARCHITECTURES = ("resnet18", "convnext_tiny", "efficientnet_b0")
+
+
+def build_model(num_classes: int, *, architecture: str) -> nn.Module:
+    """Build an untrained network. Inference never downloads pretrained weights."""
+    if architecture == "resnet18":
+        model = models.resnet18(weights=None)
+        model.fc = nn.Linear(model.fc.in_features, num_classes)
+    elif architecture == "convnext_tiny":
+        model = models.convnext_tiny(weights=None)
+        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, num_classes)
+    elif architecture == "efficientnet_b0":
+        model = models.efficientnet_b0(weights=None)
+        model.classifier[-1] = nn.Linear(model.classifier[-1].in_features, num_classes)
+    else:
+        raise ValueError(f"Unsupported architecture: {architecture!r}")
+    return model

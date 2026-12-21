@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Data, model weights and run output live outside the repo (CLEAR_DATA_DIR)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+ml/data/
+ml/models/
+ml/runs/
+
+# Mobile
+node_modules/
+.expo/
+dist/
+
+# Editors, OS, logs
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

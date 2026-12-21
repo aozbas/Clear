@@ -1,0 +1,61 @@
+name: macOS setup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: CLEAR app
+
+      - name: Check both launcher paths with the system shell
+        working-directory: CLEAR app
+        run: |
+          sw_vers -productVersion
+          uname -m
+          /bin/bash scripts/test_macos_tools.sh
+          /bin/bash scripts/test_phone_launcher.sh
+
+      - name: Test first launch and reuse without Expo sign-in or model files
+        working-directory: CLEAR app
+        shell: /bin/bash -e {0}
+        run: |
+          export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+          ./Start-CLEAR.command --install-only
+          ./Start-CLEAR.command --install-only
+          source scripts/macos_tools.sh
+          clear_macos_tools "$HOME/.local/share/clear/tools" validate
+          echo "${PATH%%:*}" >> "$GITHUB_PATH"
+          echo "CLEAR_ENV=$HOME/.local/share/clear/venv-$CLEAR_NODE_ARCH" >> "$GITHUB_ENV"
+
+      - name: Verify native dependencies, network discovery and API tests
+        working-directory: CLEAR app
+        run: |
+          python="$CLEAR_ENV/bin/python"
+          "$python" scripts/phone_dependencies.py --app "$(node -p process.arch)"
+          "$python" scripts/phone_dependencies.py
+          "$python" -m unittest scripts.test_phone_dependencies scripts.test_macos_network scripts.test_phone_services scripts.test_install_models
+          "$python" -m unittest discover -s backend/tests
+
+      - name: Check the iPhone app and export its iOS bundle
+        working-directory: CLEAR app/mobile
+        run: |
+          npm run typecheck
+          npm run format:check
+          npm test
+          EXPO_PUBLIC_API_URL=http://192.168.1.42:8000 ./node_modules/.bin/expo export --platform ios --output-dir "$RUNNER_TEMP/ios"

@@ -1,0 +1,15 @@
+.git
+mobile
+**/node_modules
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+!**/.env.example
+ml/data
+ml/models
+ml/runs
+*.pt
+*.pth

@@ -1,0 +1,165 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - release
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+
+      - name: Lint
+        run: python -m ruff check backend ml scripts
+
+      - name: Check formatting
+        run: python -m ruff format --check backend ml scripts
+
+      - name: Run tests (no model, no torch)
+        run: python -m unittest discover -s backend/tests
+
+      - name: Check Linux phone startup and shutdown
+        run: |
+          python -B -m unittest scripts.test_phone_services scripts.test_macos_network scripts.test_phone_dependencies scripts.test_install_models
+          bash scripts/test_linux_tools.sh
+          bash scripts/test_macos_tools.sh
+          bash scripts/test_phone_launcher.sh
+
+  phone:
+    name: Windows phone launcher
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install phone dependencies without model weights or torch
+        shell: pwsh
+        run: |
+          $venv = Join-Path $env:LOCALAPPDATA 'CLEAR\phone-backend-venv'
+          python -m venv $venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$venv\Scripts\python.exe" -m pip install -r backend/requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm.cmd ci --prefix mobile
+
+      - name: Verify the npm inventory and Python version checks
+        shell: pwsh
+        run: |
+          python -B scripts/phone_dependencies.py --app (node -p process.arch)
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -m unittest scripts.test_phone_dependencies scripts.test_install_models
+
+      - name: Check startup, reuse and failure cases in Windows PowerShell
+        shell: powershell
+        run: |
+          .\scripts\test_phone_services.ps1
+          .\scripts\test_phone_tools.ps1
+          .\scripts\test_phone_expo.ps1
+          .\scripts\test_phone_validation.ps1
+
+  docker:
+    name: Backend Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -f backend/Dockerfile -t clear-backend:ci .
+
+      - name: Run the tests inside the image
+        run: docker run --rm clear-backend:ci python -m unittest discover -s backend/tests
+
+  checks:
+    name: Mobile checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check Linux app packages
+        run: python3 -B ../scripts/phone_dependencies.py --app "$(node -p process.arch)"
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+  # Advisory only: a new upstream advisory or a doctor warning must not block unrelated pull requests.
+  advisories:
+    name: Mobile advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check Expo dependencies
+        continue-on-error: true
+        run: npx --yes expo-doctor
+
+      - name: Audit high-severity advisories
+        continue-on-error: true
+        run: npm audit --audit-level=high

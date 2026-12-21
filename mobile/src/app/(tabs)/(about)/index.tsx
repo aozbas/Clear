@@ -1,0 +1,99 @@
+import { Chevron } from '@/components/chevron';
+import { history } from '@/lib/history-storage';
+import { Column, FieldGroup, Host, ListItem, Row, Spacer, Text } from '@expo/ui';
+import { accessibilityAddTraits, accessibilityElement, font } from '@expo/ui/swift-ui/modifiers';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AccessibilityInfo, Alert } from 'react-native';
+
+export default function AboutScreen() {
+  const [count, setCount] = useState<number | null>(null);
+
+  const refresh = useCallback(() => {
+    history
+      .list()
+      .then((entries) => setCount(entries.length))
+      .catch(() => setCount(null));
+  }, []);
+  useFocusEffect(refresh);
+
+  function confirmDeleteAll() {
+    Alert.alert(
+      'Delete all saved results?',
+      'This removes every saved result and preview from this phone. Your photo library is not touched.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: () => {
+            history
+              .clear()
+              .then(() => {
+                refresh();
+                AccessibilityInfo.announceForAccessibility('All saved results deleted.');
+              })
+              .catch(() => Alert.alert('Could not delete', 'Try again.'));
+          },
+        },
+      ],
+    );
+  }
+
+  const savedText = count === null ? 'Unknown' : String(count);
+
+  return (
+    <Host style={{ flex: 1 }}>
+      <FieldGroup>
+        <FieldGroup.Section>
+          <Column alignment="center" spacing={6} style={{ paddingVertical: 12 }}>
+            <Text modifiers={[font({ textStyle: 'title', weight: 'bold' })]}>CLEAR</Text>
+            <Text
+              modifiers={[font({ textStyle: 'headline' }), accessibilityAddTraits(['isHeader'])]}
+            >
+              Not a Medical Device
+            </Text>
+            <Text
+              textStyle={{ color: 'secondary', textAlign: 'center' }}
+              modifiers={[font({ textStyle: 'subheadline' })]}
+            >
+              CLEAR is an educational project about image classification. It cannot diagnose
+              disease, and its results should never reassure or alarm anyone. For any skin concern,
+              talk to a medical professional.
+            </Text>
+          </Column>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ListItem onPress={() => router.push('/privacy')} trailing={<Chevron />}>
+            What Happens to a Photo
+          </ListItem>
+          <ListItem onPress={() => router.push('/model')} trailing={<Chevron />}>
+            About the Model
+          </ListItem>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section title="On This Phone">
+          <Row modifiers={[accessibilityElement('combine')]}>
+            <Text>Saved Results</Text>
+            <Spacer flexible />
+            <Text textStyle={{ color: 'secondary' }}>{savedText}</Text>
+          </Row>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          {/* A previous deletion may have left previews even when the index is empty. */}
+          <ListItem onPress={confirmDeleteAll}>
+            <Text textStyle={{ color: 'red' }}>Delete All Saved Results</Text>
+          </ListItem>
+        </FieldGroup.Section>
+
+        <FieldGroup.Section>
+          <ListItem onPress={() => router.push('/acknowledgements')} trailing={<Chevron />}>
+            Acknowledgements
+          </ListItem>
+        </FieldGroup.Section>
+      </FieldGroup>
+    </Host>
+  );
+}

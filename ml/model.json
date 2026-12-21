@@ -1,0 +1,35 @@
+{
+  "id": "pad-hiba-efficientnet-b0-dermlip-blend-2026-11-05",
+  "status": "passed-ship-rule",
+  "architecture": "efficientnet_b0",
+  "preprocessing": "center_square_256_resize_224_imagenet_normalization",
+  "labels": [
+    "actinic_keratosis",
+    "basal_cell_carcinoma",
+    "melanoma",
+    "nevus",
+    "squamous_cell_carcinoma",
+    "seborrheic_keratosis"
+  ],
+  "checkpoint": {
+    "file": "pad_hiba_efficientnet_b0_dermlip_blend_2026-11-05.pt",
+    "bytes": 16364066,
+    "sha256": "a3b0c78ca491f9938d6bb7fbc88d013cb2387c1c0c3dfd34f9ae6ee329a70f48"
+  },
+  "input_gate": {
+    "method": "unsupported_output",
+    "threshold": 0.5
+  },
+  "min_display_score": 0.6,
+  "photo_gate": {
+    "architecture": "clip_b32_torchscript",
+    "preprocessing": "center_square_256_resize_224_imagenet_normalization",
+    "status": "passed-gate-rule",
+    "checkpoint": {
+      "file": "gate_clip_b32_2026-12-08_release.pt",
+      "bytes": 351636745,
+      "sha256": "c316fccdca5bab75c82d66024f1f9a04f6ff8d3f57b5fe30793da6e3c3f7b84d"
+    },
+    "threshold_logit": -0.10167663305519836
+  }
+}

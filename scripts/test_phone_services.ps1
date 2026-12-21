@@ -1,0 +1,108 @@
+# No processes, network calls, package installs or filesystem changes. Simulate both services,
+# including a delayed Metro response, an early exit, and a listener that changes during startup.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "phone_services.ps1")
+$wrapper = Get-Content -LiteralPath (Join-Path $root "Start-CLEAR.cmd") -Raw
+if (-not $wrapper.Contains('-File "%~dp0scripts\start_clear.ps1" %*')) {
+    throw "Start-CLEAR.cmd must pass arguments to the CLEAR launcher."
+}
+foreach ($file in "scripts\start_clear.ps1", "backend\run_for_phone.ps1") {
+    $errors = $null
+    [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file), [ref]$null, [ref]$errors)
+    if ($errors.Count) { throw $errors[0] }
+}
+
+function Assert-True([bool]$Condition, [string]$Message) {
+    if (-not $Condition) { throw $Message }
+}
+function Assert-Failure([scriptblock]$Run, [string]$Pattern) {
+    try { & $Run } catch {
+        if ($_.Exception.Message -notmatch $Pattern) { throw }
+        return
+    }
+    throw "Expected an error matching $Pattern."
+}
+
+$ip = "192.168.1.42"
+$window = [pscustomobject]@{ Id = 40; HasExited = $false }
+$server = [pscustomobject]@{ LocalPort = 8000; OwningProcess = 41; LocalAddress = $ip }
+$metro = [pscustomobject]@{ LocalPort = 8081; OwningProcess = 42; LocalAddress = "::" }
+$model = '{"mode":"model","model_version":"v1","min_prediction_confidence":0.6,"classifier_sha256":"a","gate_sha256":"b","model_checkpoint_present":true,"photo_gate_present":true}' | ConvertFrom-Json
+$mock = '{"mode":"mock","model_version":"mock","min_prediction_confidence":0.6,"classifier_sha256":null,"gate_sha256":null,"model_checkpoint_present":false,"photo_gate_present":false}' | ConvertFrom-Json
+$backendReply = $model | ConvertTo-Json | ConvertFrom-Json
+$backendReply | Add-Member -NotePropertyName status -NotePropertyValue "ready"
+$backendReply | Add-Member -NotePropertyName pid -NotePropertyValue 41
+$project = Join-Path $root "mobile"
+$metroReply = @{
+    StatusCode = 200
+    Headers = @{ "X-React-Native-Project-Root" = [Uri]::EscapeDataString($project) }
+    Content = "packager-status:running"
+}
+Assert-True (Test-MetroResponse $metroReply $project) "Metro must accept an encoded path."
+Assert-True (-not (Test-MetroResponse $metroReply $root)) "Wrong project accepted."
+Assert-True (-not (Test-BackendResponse $backendReply $mock 41)) "Model mistaken for mock."
+Assert-True (-not (Test-BackendResponse $backendReply $model 42)) "Listener PID ignored."
+foreach ($field in $model.PSObject.Properties) {
+    $wrong = $backendReply | ConvertTo-Json | ConvertFrom-Json
+    $wrong.($field.Name) = "changed"
+    Assert-True (-not (Test-BackendResponse $wrong $model 41)) "Mismatched $($field.Name) accepted."
+}
+$mockReply = $mock | ConvertTo-Json | ConvertFrom-Json
+$mockReply | Add-Member -NotePropertyName status -NotePropertyValue "ready"
+$mockReply | Add-Member -NotePropertyName pid -NotePropertyValue 41
+Assert-True (Test-BackendResponse $mockReply $mock 41) "Mock failed with no weights."
+Assert-True (-not (Test-BackendResponse $mockReply $model 41)) "Scripted backend accepted as real."
+$mockReply.PSObject.Properties.Remove("gate_sha256")
+Assert-True (-not (Test-BackendResponse $mockReply $mock 41)) "Incomplete response accepted."
+
+# Controlled Windows process, transport, clock and state file operations.
+$sessions = @{}
+$ticks = 0
+$changeOwner = $false
+function Get-PhoneListener($Port) { if ($Port -eq 8000) { return $server }; return $metro }
+function Get-PhoneStartTime($ProcessId) { return "start-$ProcessId" }
+function Get-CimInstance { return [pscustomobject]@{ ParentProcessId = 40 } }
+function New-Item { }
+function Set-Content($LiteralPath) { process { $sessions[$LiteralPath] = [string]$_ } }
+function Get-Content($LiteralPath) { return $sessions[$LiteralPath] }
+function Start-Sleep {
+    $script:ticks++
+    if ($script:ticks -gt 3) { throw "Readiness never succeeded." }
+    $script:metroReply.Content = [Text.Encoding]::UTF8.GetBytes("packager-status:running")
+}
+function Invoke-WebRequest($Uri, [int]$MaximumRedirection) {
+    if ($MaximumRedirection -ne 0) { throw "Redirects must be refused." }
+    if ($Uri -eq "http://${ip}:8000/ready") {
+        return @{ StatusCode = 200; Content = ($backendReply | ConvertTo-Json) }
+    }
+    if ($Uri -ne "http://${ip}:8081/status") { throw "Unexpected URL." }
+    if ($script:changeOwner) { $script:metro.OwningProcess++ }
+    return $metroReply
+}
+
+$backendPath = Join-Path $root "fake-backend.json"
+$metroPath = Join-Path $root "fake-expo.json"
+Assert-Failure { Test-RunningPhoneService 8000 $ip "backend" $root $backendPath $model } "already in use"
+Wait-PhoneService $window 8000 $ip "backend" $root $backendPath $model 30
+Assert-True (Test-RunningPhoneService 8000 $ip "backend" $root $backendPath $model) "Valid backend reuse failed."
+Assert-Failure { Test-RunningPhoneService 8000 $ip "backend" $project $backendPath $model } "already in use"
+Assert-Failure { Test-RunningPhoneService 8000 $ip "backend" $root $backendPath $mock } "failed verification"
+Assert-Failure { Test-RunningPhoneService 8000 "192.168.1.99" "backend" $root $backendPath $model } "already in use"
+$sessions[$backendPath] = $sessions[$backendPath].Replace("start-41", "previous")
+Assert-Failure { Test-RunningPhoneService 8000 $ip "backend" $root $backendPath $model } "already in use"
+
+$window.HasExited = $true
+Assert-Failure { Wait-PhoneService $window 8081 $ip "Expo" $root $metroPath $null 30 } "exited"
+$window.HasExited = $false
+Assert-Failure { Wait-PhoneService $window 8081 $ip "Expo" $root $metroPath $null 0 } "in time"
+$changeOwner = $true
+Assert-Failure { Wait-PhoneService $window 8081 $ip "Expo" $root $metroPath $null 30 } "listener changed"
+Assert-True (-not $sessions.ContainsKey($metroPath)) "Failed Metro launch left a session."
+$changeOwner = $false
+$metroReply.Content = "starting"
+Wait-PhoneService $window 8081 $ip "Expo" $root $metroPath $null 30
+Assert-True ($ticks -eq 1) "Readiness did not wait for Metro."
+Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "Valid Metro reuse failed."
+Write-Host "Phone launcher service checks passed."
