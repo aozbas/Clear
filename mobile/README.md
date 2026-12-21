@@ -9,15 +9,15 @@ Take a photo or choose one from your library. The React Native app sends a copy 
 
 ## Run on macOS
 
-The [Clear release](../README.md#clear) supports Apple silicon and Intel Macs running macOS 14 or later. Extract it in Finder, open `Clear` and double-click **Start-Clear.command**. Keep the Terminal window open. Complete Expo sign-in in the browser on your Mac, then scan the QR code on your iPhone. Press **Control+C** in Terminal to stop both services.
+The [Clear release](../README.md#run-it) supports Apple silicon and Intel Macs running macOS 14 or later. Extract it in Finder, open `Clear` and double-click **Start-Clear.command**. Keep the Terminal window open. Complete Expo sign-in in the browser on your Mac, then scan the QR code on your iPhone. Press **Control+C** in Terminal to stop both services.
 
-If macOS asks you to verify the launcher, check that you downloaded it from the [Clear release](../README.md#clear). The script is unsigned. Review [Apple’s guidance for opening downloaded software](https://support.apple.com/en-us/102445) before approving it. Allow local network access on your trusted network when prompted.
+If macOS asks you to verify the launcher, check that you downloaded it from the [Clear release](../README.md#run-it). The script is unsigned. Review [Apple’s guidance for opening downloaded software](https://support.apple.com/en-us/102445) before approving it. Allow local network access on your trusted network when prompted.
 
 The launcher sets up native Python 3.13 and Node.js 22, verifies downloaded tools and keeps its environments under `~/.local/share/clear`. Apple silicon uses PyPI wheels. Intel Macs use micromamba to install the matching conda-forge CPU builds. Both run the same trained models. No Homebrew, Xcode or system Python changes are required.
 
 ## Run on Linux
 
-Extract the [Clear release](../README.md#clear) into your home folder on an x86-64 Linux desktop with **glibc 2.28 or later**. Open `Clear` and double-click **Start Clear** (`Start-Clear.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `Clear` and run the same setup with `bash ./start-clear.sh`.
+Extract the [Clear release](../README.md#run-it) into your home folder on an x86-64 Linux desktop with **glibc 2.28 or later**. Open `Clear` and double-click **Start Clear** (`Start-Clear.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `Clear` and run the same setup with `bash ./start-clear.sh`.
 
 The [launcher](../start-clear.sh) uses Bash, `flock`, GNU core utilities, `tar`, gzip and either curl or wget. It reuses Python 3.13 and Node.js 22.13+ (22.x) with npm when available. It downloads missing runtimes, verifies their SHA-256 hashes and installs them alongside the Python environment under `~/.local/share/clear` (or `$XDG_DATA_HOME/clear`). App packages go in `mobile/node_modules`. No sudo or shell profile edits are needed.
 
@@ -25,7 +25,7 @@ Complete Expo sign-in in a browser on the same PC. The launcher passes the API a
 
 ## Run on Windows
 
-Extract the [Clear release](../README.md#clear) and double-click `Start-Clear.cmd`. The launcher reuses standard x64 CPython 3.13 and a compatible Node.js installation with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\Clear\tools`. Backend packages live in `%LOCALAPPDATA%\Clear\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both Clear windows to stop.
+Extract the [Clear release](../README.md#run-it) and double-click `Start-Clear.cmd`. The launcher reuses standard x64 CPython 3.13 and a compatible Node.js installation with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\Clear\tools`. Backend packages live in `%LOCALAPPDATA%\Clear\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both Clear windows to stop.
 
 ## Open Clear on your iPhone
 
@@ -39,7 +39,7 @@ Use the [same free Expo account](https://docs.expo.dev/troubleshooting/expo-go-s
 
 ## Run from source
 
-Git clones and GitHub’s **Code → Download ZIP** archive omit the models. Copy the entire `ml/models/` folder from the [Clear release](../README.md#clear) into your checkout or use the [model installer](../backend/README.md#model-files). The [filenames and hashes](../ml/model.json) must match. Then use the launcher for your system.
+Git clones and GitHub’s **Code → Download ZIP** archive omit the models. Copy the entire `ml/models/` folder from the [Clear release](../README.md#run-it) into your checkout or use the [model installer](../backend/README.md#model-files). The [filenames and hashes](../ml/model.json) must match. Then use the launcher for your system.
 
 Use separate extractions if you switch operating systems. Each system needs its own native packages in `mobile/node_modules`.
 

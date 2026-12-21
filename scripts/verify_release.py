@@ -72,9 +72,16 @@ def release_plan(ref: str, files: dict[str, tuple[int, bytes]]) -> tuple[str, di
             raise ValueError(f"{name} version {value} differs from mobile/package.json ({version})")
 
     archive = f"Clear-{version}.zip"
+    readme = files["README.md"][1].decode()
+    setup = readme.partition("\n## Run it\n")[2].split("\n## ", 1)[0]
+    page = "https://github.com/aozbas/Clear/releases/latest"
+    if f"[Download Clear {version}]({page})" not in setup.partition("<details>")[0]:
+        raise ValueError("README.md must link to the latest Clear release under Run it")
+    if "/releases/download/" in readme:
+        raise ValueError("README.md should link to the release page instead of individual files")
     for asset in (archive, archive + ".sha256"):
-        if f"releases/download/v{version}/{asset})".encode() not in files["README.md"][1]:
-            raise ValueError(f"README.md must link to the v{version} download of {asset}")
+        if f"`{asset}`" not in setup:
+            raise ValueError(f"README.md must identify {asset} under Run it")
     # A ZIP that matches a broken tag would still leave users unable to launch the app.
     for launcher in ("Start-Clear.command", "Start-Clear.desktop", "start-clear.sh"):
         if launcher not in files or files[launcher][0] != 0o100755:
@@ -89,7 +96,7 @@ def release_plan(ref: str, files: dict[str, tuple[int, bytes]]) -> tuple[str, di
             "scripts/install_models.py",
             "scripts/test_install_models.py",
         ):
-            pattern = rb"(?:Clear-|Download Clear |releases/download/v)(\d+\.\d+\.\d+)"
+            pattern = rb"(?:Clear-|Download Clear |releases/tag/v)(\d+\.\d+\.\d+)"
             if any(match.decode() != version for match in re.findall(pattern, data)):
                 raise ValueError(f"Stale download reference in {name}, expected {archive}")
         expected[f"Clear/{name}"] = Entry(mode, len(data), hashlib.sha256(data).hexdigest())
