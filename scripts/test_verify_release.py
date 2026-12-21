@@ -34,8 +34,10 @@ class ReleaseTests(unittest.TestCase):
             "mobile/app.json": b'{"expo":{"version":"1.2.3"}}',
             "backend/app/main.py": b'app = FastAPI(version="1.2.3")',
             "README.md": (
-                b"[Download](../../releases/download/v1.2.3/Clear-1.2.3.zip) "
-                b"[SHA-256](../../releases/download/v1.2.3/Clear-1.2.3.zip.sha256)"
+                b"# Clear\n\n## Run it\n\n"
+                b"[Download Clear 1.2.3](https://github.com/aozbas/Clear/releases/latest)\n"
+                b"Choose `Clear-1.2.3.zip` and `Clear-1.2.3.zip.sha256`.\n"
+                b"[Retry](https://github.com/aozbas/Clear/releases/tag/v1.2.3)"
             ),
             "ml/model.json": json.dumps(self.manifest).encode(),
             "Start-Clear.cmd": b"echo Clear-1.2.3.zip\r\n",
@@ -107,6 +109,21 @@ class ReleaseTests(unittest.TestCase):
                 stale = data[:index] + b"1.2.2" + data[match.end() :]
                 with self.subTest(name=name, index=index), self.assertRaisesRegex(ValueError, name):
                     release.release_plan("HEAD", {**self.files, name: (mode, stale)})
+
+    def test_download_belongs_in_run_it_and_opens_the_release_page(self):
+        mode, readme = self.files["README.md"]
+        link = next(line for line in readme.splitlines() if line.startswith(b"[Download"))
+        direct = b"[Download Clear 1.2.3](../../releases/download/v1.2.3/Clear-1.2.3.zip)"
+        for invalid in (
+            link + b"\n" + readme.replace(link, b""),
+            readme.replace(link, b"<details>" + link + b"</details>"),
+            readme.replace(b"releases/latest", b"releases/tag/v1.2.3"),
+            readme.replace(link, direct),
+            readme + direct,
+            readme.replace(b"`Clear-1.2.3.zip.sha256`", b"the checksum"),
+        ):
+            with self.subTest(readme=invalid), self.assertRaisesRegex(ValueError, "README.md"):
+                release.release_plan("HEAD", {**self.files, "README.md": (mode, invalid)})
 
     def test_missing_or_nonexecutable_launchers_in_git(self):
         missing = self.files.copy()

@@ -88,7 +88,7 @@ The release copy of the photo filter omits build paths from its debug informatio
 
 Each fold ran for 30 epochs. The best validation epoch in each fold determined the length of the final run, using the median across all five folds. The [figures in the app](../mobile/src/lib/model-results.json) summarize the evaluation results. The training code, data splits and checkpoints needed to reproduce the studies are not included.
 
-The [Clear release](../README.md#clear) includes both models in `ml/models/`. The launchers check file sizes and SHA-256 hashes before startup. For a source checkout, [supply both models locally](../backend/README.md#run-the-models).
+The [Clear release](../README.md#run-it) includes both models in `ml/models/`. The launchers check file sizes and SHA-256 hashes before startup. For a source checkout, [supply both models locally](../backend/README.md#run-the-models).
 
 ## Sources and terms
 

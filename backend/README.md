@@ -33,7 +33,7 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-
 
 ### Model files
 
-From a source checkout with the backend dependencies installed, point the [installer](../scripts/install_models.py) at the [full release](../README.md#clear). Replace the example path with the location of the downloaded archive.
+From a source checkout with the backend dependencies installed, point the [installer](../scripts/install_models.py) at the [full release](../README.md#run-it). Replace the example path with the location of the downloaded archive.
 
 ```sh
 python -B scripts/install_models.py --archive "/path/to/Clear-1.0.0.zip"

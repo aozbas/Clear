@@ -9,8 +9,6 @@
 
 **Explore skin lesion classification on your iPhone.**<br>Two PyTorch models run on your computer. No GPU or API key required.
 
-**[Download Clear 1.0.0](../../releases/download/v1.0.0/Clear-1.0.0.zip)** · 231 MB · [SHA-256](../../releases/download/v1.0.0/Clear-1.0.0.zip.sha256) · Windows, macOS and Linux
-
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/walkthrough-mobile.png">
   <img src="docs/media/walkthrough.png" width="100%" alt="Four iPhone mockups showing Scan, a fictional 97% Nevus result, six ranked scores and the same entry in History">
@@ -25,7 +23,9 @@
 
 ## Run it
 
-Download the ZIP above and extract the entire `Clear` folder. It includes both trained models. GitHub’s automatic source archives omit them.
+**[Download Clear 1.0.0](https://github.com/aozbas/Clear/releases/latest)** · 231 MB · Windows, macOS and Linux
+
+Under **Assets**, choose `Clear-1.0.0.zip` and extract the entire `Clear` folder. This ZIP includes both trained models. GitHub’s automatic source archives omit them.
 
 | Computer | Open |
 | :--- | :--- |
@@ -44,7 +44,7 @@ Use **only non-sensitive samples**. Taking or selecting a photo automatically se
 <details>
 <summary>Verify the download or update Clear</summary>
 
-Save the ZIP and its SHA-256 file in the same folder. Run the command for your computer in that folder before extracting the ZIP.
+Save `Clear-1.0.0.zip.sha256` from **Assets** in the same folder as the ZIP. Run the command for your computer in that folder before extracting the ZIP.
 
 **Windows PowerShell** should print `True`.
 
