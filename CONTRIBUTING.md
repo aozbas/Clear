@@ -57,6 +57,8 @@ Branch from `release` and target `release` in your pull request. Keep the change
 
 [CI](.github/workflows/ci.yml) tests the API, Linux and Windows launchers, Docker image and mobile app. It also exports the iOS bundle and compares the figures in both READMEs with the [app’s study results](mobile/src/lib/model-results.json). The [macOS setup workflow](.github/workflows/macos.yml) runs manually.
 
+The Docker job checks dependency compatibility and the installed setuptools version. It runs pip-audit on the packages in the built image, including indirect dependencies. Review any audit warnings in that job and in **Mobile advisories** before a release.
+
 ## Verify a release
 
 The [release check](scripts/verify_release.py) reads committed files from Git. Without a ZIP it checks version information at `HEAD`. To verify a full download, run this from a clone with the matching tag available.

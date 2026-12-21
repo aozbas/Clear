@@ -4,3 +4,5 @@ pydantic-settings==2.14.2
 httpx==0.28.1
 pillow==13.0.0
 uvicorn==0.51.0
+# Install before PyTorch so its CPU index cannot select an older setuptools.
+setuptools==84.2.1

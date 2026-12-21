@@ -53,9 +53,9 @@ if (-not $private) {
     throw "Mark this Wi-Fi network as Private in Windows settings, and only on a trusted network."
 }
 
-$systemPython = Get-Command $PythonCommand -ErrorAction Stop
-if (-not (Test-PhonePython $systemPython.Source)) {
-    throw "PythonCommand must resolve to standard CPython 3.13 for Windows x64 with venv and ensurepip."
+$systemPython = Find-PhonePython $PythonCommand
+if (-not $systemPython) {
+    throw 'Install standard CPython 3.13 for Windows x64 with venv and ensurepip, or pass its full path with -PythonCommand "C:\path\to\python.exe".'
 }
 
 $previousHosts = $env:ALLOWED_HOSTS
@@ -68,7 +68,7 @@ try {
         if ($NoInstall) { throw "The backend runtime is missing or incompatible. Run normal setup." }
         Write-Host "Setting up Clear's Python environment..."
         New-Item -ItemType Directory -Path (Split-Path -Parent $runtimeRoot) -Force | Out-Null
-        & $systemPython.Source -m venv $runtimeRoot
+        & $systemPython -m venv $runtimeRoot
         if ($LASTEXITCODE -ne 0 -or -not (Test-PhonePython $runtimePython -Runtime)) {
             throw "The backend runtime could not be created."
         }

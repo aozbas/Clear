@@ -19,9 +19,11 @@ Assert-Failure { Confirm-PhoneArchive @(1, 2, 3) SHA256 $digest } "verification 
 if (Test-PhonePython "C:\Microsoft\WindowsApps\python.exe") { throw "Accepted the Store shortcut." }
 
 # Run the real probe with simulated Windows extension ABIs, without installing other Pythons.
+$testPython = Find-PhonePython
+if (-not $testPython) { throw "These tests require standard Windows x64 CPython 3.13." }
 function Invoke-TestPythonAbi {
     $probe = $args[-1]
-    & python.exe -I -B -c "import sysconfig; sysconfig.get_config_vars()['SOABI'] = '$abi'; $probe"
+    & $testPython -I -B -c "import sysconfig; sysconfig.get_config_vars()['SOABI'] = '$abi'; $probe"
 }
 foreach ($abi in "cp313-win_amd64", "cp313t-win_amd64", "cp313-win_arm64", "cp312-win_amd64") {
     $compatible = $abi -eq "cp313-win_amd64"
@@ -29,6 +31,32 @@ foreach ($abi in "cp313-win_amd64", "cp313t-win_amd64", "cp313-win_arm64", "cp31
         (Test-PhonePython Invoke-TestPythonAbi -Runtime) -ne $compatible) {
         throw "Incorrect Python compatibility result for $abi."
     }
+}
+
+& {
+    function Get-Command {
+        [CmdletBinding()]
+        param([string]$Name, [string]$CommandType)
+        if ($Name -eq "python") { return [pscustomobject]@{ Source = "C:\Microsoft\WindowsApps\python.exe" } }
+        if ($Name -eq "py.exe") { return [pscustomobject]@{ Source = "Invoke-TestPythonList" } }
+    }
+    function Invoke-TestPythonList {
+        if (($args -join " ") -cne "-0p") { throw "Only list installed interpreters." }
+        # Older launchers write a heading to stderr even when the list succeeds.
+        $stub = "import sys; print('Installed Pythons:', file=sys.stderr); print(*sys.argv[1:], sep='\n'); sys.exit($listExit)"
+        & $testPython -I -B -c $stub @listing
+    }
+    $listExit = 0
+    $listing = @(" -V:3.14 *        $testPython", " -V:3.13     relative\python.exe")
+    if (Find-PhonePython) { throw "Accepted an unrelated version or relative path." }
+    foreach ($tag in "-V:3.13[-64] *", "-V:3.13", "-3.13-64") {
+        $listing = @(" $tag      $testPython")
+        if ((Find-PhonePython) -ne $testPython) { throw "Missed installed Python for $tag." }
+    }
+    if (Find-PhonePython "C:\Missing\python.exe") { throw "Ignored an explicit -PythonCommand." }
+    $listExit = 1
+    if (Find-PhonePython) { throw "Accepted output from a failed launcher." }
+    if ($ErrorActionPreference -ne "Stop") { throw "Changed the caller's error handling." }
 }
 
 $root = "C:\Offline Tools"

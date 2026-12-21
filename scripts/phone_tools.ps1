@@ -46,13 +46,39 @@ function Install-PhoneTool([string]$Folder, [string]$Url, [string]$Algorithm, [s
 
 function Test-PhonePython([string]$File, [switch]$Runtime) {
     # Avoid opening the Microsoft Store when Windows has only the python.exe shortcut.
-    if (-not $File -or $File -like "*\Microsoft\WindowsApps\python.exe") { return $false }
+    if (-not $File -or $File -like "*\Microsoft\WindowsApps\python*.exe" -or $File -like "*\py.exe") { return $false }
     # The pinned CPU wheels require regular x64 CPython 3.13. Free-threaded builds use cp313t.
     $modules = if ($Runtime) { "pip" } else { "venv, ensurepip" }
     try {
         & $File -I -B -c "import sys, sysconfig, $modules; sys.exit(sysconfig.get_config_var('SOABI') != 'cp313-win_amd64')" 2>$null
         return $LASTEXITCODE -eq 0
     } catch { return $false }
+}
+
+function Find-PhonePython([string]$Command = "python") {
+    $python = Get-Command $Command -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($python -and (Test-PhonePython $python.Source)) { return $python.Source }
+    if ($Command -notin "python", "python.exe") { return $null }
+
+    # Both the Python install manager and the legacy launcher list installed paths with
+    # -0p. A launch command such as py -3.13 could install a missing runtime.
+    $launcher = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $launcher) { return $null }
+    # Windows PowerShell 5.1 can turn a harmless stderr heading into a terminating error.
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $versions = @(& $launcher.Source -0p 2>$null)
+    } catch { return $null }
+    finally { $ErrorActionPreference = $previous }
+    if ($LASTEXITCODE -ne 0) { return $null }
+    foreach ($line in $versions) {
+        if ($line -match '^\s*-(?:V:)?3\.13(?:-64|\[-64\])?\s+\*?\s*([a-z]:\\.+\\python\.exe)\s*$') {
+            $file = $Matches[1]
+            if (Test-PhonePython $file) { return $file }
+        }
+    }
+    return $null
 }
 
 function Test-PhoneNode([string]$File) {
@@ -69,8 +95,8 @@ function Test-PhoneNode([string]$File) {
 # Pinned hashes from nodejs.org/dist/v22.24.0/SHASUMS256.txt and the NuGet catalog
 # entry for the Python Software Foundation's python 3.13.17 package.
 function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
-    $python = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $python -or -not (Test-PhonePython $python.Source)) {
+    $python = Find-PhonePython
+    if (-not $python) {
         $folder = Join-Path $Root "python-3.13.17"
         $file = Join-Path $folder "tools\python.exe"
         if (-not (Test-Path -LiteralPath $folder) -and -not $ValidateOnly) {
@@ -81,7 +107,7 @@ function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
         if (-not (Test-PhonePython $file)) {
             throw "Standard CPython 3.13 (Windows x64) is missing or incomplete. Run normal setup or check $folder."
         }
-        $python = Get-Command $file -CommandType Application -ErrorAction Stop
+        $python = $file
     }
 
     $node = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -100,5 +126,5 @@ function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
         }
         $node = Get-Command $file -CommandType Application -ErrorAction Stop
     }
-    return [pscustomobject]@{ Python = $python.Source; Node = $node.Source }
+    return [pscustomobject]@{ Python = $python; Node = $node.Source }
 }
