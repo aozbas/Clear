@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Sourced by the Linux launcher. Only this process and its children use these tools.
 
+_clear_linux_glibc() {
+    # The pinned CPU wheels for PyTorch and Torchvision target manylinux_2_28.
+    local version
+    version=$(getconf GNU_LIBC_VERSION 2>/dev/null) || return 1
+    [[ $version =~ ^glibc\ ([0-9]+)\.([0-9]+)(\.[0-9]+)?$ ]] || return 1
+    (( BASH_REMATCH[1] > 2 || (BASH_REMATCH[1] == 2 && BASH_REMATCH[2] >= 28) ))
+}
+
 _clear_linux_python() {
     [[ -x $1 ]] && "$1" -I -B -c '
 import ensurepip, sys, sysconfig, venv
@@ -58,8 +66,8 @@ clear_linux_tools() {
         echo "Expected clear_linux_tools <tools-directory> setup|validate." >&2
         return 1
     fi
-    if [[ $(uname -s) != Linux || $(uname -m) != x86_64 || $(getconf GNU_LIBC_VERSION 2>/dev/null) != glibc\ * ]]; then
-        echo "Automatic setup requires Linux x86_64 with glibc." >&2
+    if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]] || ! _clear_linux_glibc; then
+        echo "Automatic setup requires Linux x86_64 with glibc 2.28 or later." >&2
         return 1
     fi
     root=$(realpath -m -- "$1") || return 1

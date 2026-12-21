@@ -62,6 +62,19 @@ _clear_linux_install() {
     echo "$2" >>"$scratch/downloads"
     make_runtime "$1"
 }
+
+# Reject unsupported hosts before any download, even with no runtimes installed.
+(
+    getconf() { [[ $1 == GNU_LIBC_VERSION && -n $libc ]] && echo "$libc"; }
+    for libc in '' 'musl 1.2' 'glibc unknown' 'glibc 2.9' 'glibc 2.27'; do
+        expect_failure clear_linux_tools "$tools" setup
+        grep -Fq 'glibc 2.28 or later' "$scratch/error"
+        [[ ! -e $tools && ! -e $scratch/downloads ]]
+    done
+    for libc in 'glibc 2.28' 'glibc 2.28.1' 'glibc 2.100' 'glibc 3.0'; do
+        _clear_linux_glibc
+    done
+)
 expect_failure clear_linux_tools "$tools" validate
 grep -q 'Python 3.13' "$scratch/error"
 expect_failure clear_linux_tools "$tools" unknown

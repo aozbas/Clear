@@ -129,7 +129,9 @@ Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "V
     $backendIdentity = $model
     $mock = $false
     function Write-Step { }
-    function Set-ProcessVariable { }
+    function Set-ProcessVariable($Name, $Value) {
+        if ($Name -eq "EXPO_NO_TELEMETRY") { $state.Telemetry = $Value }
+    }
     function New-PhoneStartupJob {
         $job = [pscustomobject]@{ Members = @() }
         $job | Add-Member ScriptMethod Add {
@@ -148,6 +150,9 @@ Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "V
         $gate = [Threading.EventWaitHandle]::OpenExisting($Matches[1])
         $state.Gates += $gate
         $service = if ($WorkingDirectory -eq $projectRoot) { "backend" } else { "Expo" }
+        if ($service -eq "Expo" -and $state.Telemetry -ne "1") {
+            throw "Expo CLI telemetry must be disabled before starting Metro."
+        }
         if ($service -eq "backend" -and -not $ArgumentList.Contains("-PythonCommand 'C:\Test User''s Tools\python.exe'")) {
             throw "Python path was not escaped."
         }
@@ -162,7 +167,10 @@ Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "V
     }
     function Test-RunningPhoneService { return $failure -ne "final" }
     function Check-Startup($backendRunning, $expoRunning, $failure, $expected) {
-        $state = [pscustomobject]@{ Started = @(); Stopped = @(); Gates = @(); Closed = 0 }
+        $state = [pscustomobject]@{
+            Started = @(); Stopped = @(); Gates = @(); Closed = 0
+            Telemetry = $env:EXPO_NO_TELEMETRY
+        }
         try {
             if ($failure) {
                 Assert-Failure { Invoke-PhoneStartup $launch 6>$null } "startup failed|assignment failed|backend stopped"
@@ -170,6 +178,7 @@ Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "V
                 Invoke-PhoneStartup $launch 6>$null
             }
             Assert-True (($state.Started -join ",") -eq $expected) "Unexpected new windows."
+            Assert-True ($state.Telemetry -ceq $env:EXPO_NO_TELEMETRY) "Metro changed the caller's telemetry preference."
             $stopped = if ($failure) { $expected } else { "" }
             Assert-True ((($state.Stopped | Sort-Object) -join ",") -eq $stopped) "Wrong windows stopped."
             Assert-True ($state.Closed -eq [int][bool]$expected) "Job was leaked or created for existing sessions."

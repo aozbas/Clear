@@ -26,6 +26,14 @@ A group match can include an incorrect category. Six-class accuracy on everyday 
 
 A separate two-group DermLIP model matched 17 of the 51 cases and missed all eight melanomas. It failed the study criteria. CLEAR does not use it.
 
+## What the data can tell us
+
+The classifier learned from **2,298 PAD-UFES-20 photos and 309 HIBA photos**. Only 111 of the 2,607 images showed melanoma. Several photos can show the same person or lesion, so the image count overstates the number of independent examples.
+
+With just two clinical sources, it is hard to separate features of a lesion from differences in lighting, cameras and how each clinic frames a photo. Scores fell when training and testing used different sources. The phone study adds an independent check, but eight melanomas are too few to estimate how often the app would miss one in a larger population.
+
+The next useful test would use more people, more examples of the rarer categories and a wider range of skin tones, phones and lighting conditions. All photos of one person should stay in one split, with a separate test set held back until the models and thresholds are fixed.
+
 ## Classifier alone
 
 Training combined PAD-UFES and HIBA labels with DermLIP teacher outputs. The five-fold evaluation tested five separately trained classifiers without the CLIP filter. Each photo appeared in a test fold once. The final classifier trained on all 2,607 photos.
@@ -47,7 +55,7 @@ Macro-F1 gives each category equal weight and counts declines as misses.
 | EfficientNet-B0, five folds | 0.568 |
 | EfficientNet-B0, cross-source mean | 0.345 |
 
-The cross-source test trained on PAD-UFES and tested on HIBA, then reversed the two datasets. Three training runs reused the same folds. Some related photos appeared in different splits. Treat these results as exploratory.
+The five-fold score pools predictions across all five test folds. The cross-source score averages two tests. One trained on PAD-UFES and tested on HIBA, and the other reversed the datasets. Three training runs reused the same folds. Some related photos appeared in different splits. Treat these results as exploratory.
 
 ## Photo filter alone
 
@@ -58,6 +66,8 @@ The cross-source test trained on PAD-UFES and tested on HIBA, then reversed the 
 | Everyday photos from Open Images | 0 / 1,701 |
 
 The filter test measures which photos reach the classifier. SCIN groupings rely partly on self-reports.
+
+Development reused some DDI test photos. One DDI photo appeared in both validation and testing. This overlap limits how well the reported acceptance rate predicts performance on new photos.
 
 ## CPU benchmark
 

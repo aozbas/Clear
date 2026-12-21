@@ -17,7 +17,7 @@ The launcher sets up native Python 3.13 and Node.js 22, verifies downloaded tool
 
 ## Run on Linux
 
-Extract the [CLEAR release](../README.md#clear) into your home folder on an x86-64 Linux desktop with glibc. Open `CLEAR` and double-click **Start CLEAR** (`Start-CLEAR.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `CLEAR` and run the same setup with `bash ./start-clear.sh`.
+Extract the [CLEAR release](../README.md#clear) into your home folder on an x86-64 Linux desktop with **glibc 2.28 or later**. Open `CLEAR` and double-click **Start CLEAR** (`Start-CLEAR.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `CLEAR` and run the same setup with `bash ./start-clear.sh`.
 
 The [launcher](../start-clear.sh) uses Bash, `flock`, GNU core utilities, `tar`, gzip and either curl or wget. It reuses Python 3.13 and Node.js 22.13+ (22.x) with npm when available. It downloads missing runtimes, verifies their SHA-256 hashes and installs them alongside the Python environment under `~/.local/share/clear` (or `$XDG_DATA_HOME/clear`). App packages go in `mobile/node_modules`. No sudo or shell profile edits are needed.
 
@@ -30,6 +30,10 @@ Extract the [CLEAR release](../README.md#clear) and double-click `Start-CLEAR.cm
 ## Open CLEAR on your iPhone
 
 Use the [same free Expo account](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/) on your computer and in Expo Go on your iPhone. Scan the QR code with Camera, allow local network access and tap **Acknowledge** after reading the notice. The result sheet shows **Experimental result** with six scores or explains why CLEAR withheld them.
+
+<p align="center">
+  <img src="../docs/media/hero.png" width="510" alt="The camera guide in Scan and the privacy, model and History controls in About">
+</p>
 
 ## Run from source
 
@@ -58,6 +62,7 @@ The backend also has [standalone Python instructions](../backend/README.md#run-t
 ```powershell
 cd mobile
 npm.cmd ci --include=dev --include=optional
+$env:EXPO_NO_TELEMETRY = "1"
 npx.cmd expo login
 $env:REACT_NATIVE_PACKAGER_HOSTNAME = "192.168.1.42"
 $env:EXPO_PUBLIC_API_URL = "http://192.168.1.42:8000"
@@ -76,6 +81,8 @@ npm.cmd start
 ## What stays on the phone
 
 The app [converts the photo](src/lib/image.ts) to a JPEG without location metadata before upload. The server saves neither the image nor the response.
+
+The Windows, macOS and Linux launchers disable optional Expo CLI telemetry. When you’re signed in, Expo CLI still sends session details to Expo so the project can appear in Expo Go. These include the project name, your computer’s hostname, the development server’s LAN URL and any installation IDs for devices that recently opened the project. These session updates contain no photos or scan results.
 
 **History** automatically saves labeled model results and small previews. It skips declined scans. iCloud Backup can include labels and scores but excludes the preview cache. Delete individual results in **History** or use **About → Delete All Saved Results**.
 

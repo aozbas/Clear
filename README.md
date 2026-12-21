@@ -1,65 +1,86 @@
+<div align="center">
+
+<img src="docs/media/app-icon.png" width="82" alt="CLEAR app icon">
+
 # CLEAR
 
-<p align="center">
-  <img src="docs/media/hero.png" alt="CLEAR on iPhone, showing the circular camera guide in Scan and the privacy, model and history controls in About" width="540">
-</p>
+**Explore skin lesion classification on your iPhone.**<br>Two PyTorch models run on your computer. No GPU or API key required.
 
-<p align="center"><b>Frame a spot on your iPhone. Run two trained models on your computer.</b></p>
+**[Download CLEAR 1.0.0](../../releases/download/v1.0.0/CLEAR-1.0.0.zip)** · 230 MB · Windows, macOS and Linux
 
-CLEAR is an iPhone app for exploring skin lesion classification. Take a photo and a sheet slides up over the image with six ranked scores or an explanation of why CLEAR withheld them. Both models run locally on Windows, macOS or Linux. No GPU or inference API key required.
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/media/walkthrough-mobile.png">
+  <img src="docs/media/walkthrough.png" width="100%" alt="Four iPhone views showing the camera guide, the result sheet over a sample, all six ranked scores and the History list">
+</picture>
 
-**[Download CLEAR 1.0.0](../../releases/download/v1.0.0/CLEAR-1.0.0.zip)** · 227 MB · Includes both trained models
+<sub>Interface mockups with synthetic images and fictional scores. No patient photos or actual predictions.</sub>
+
+</div>
 
 > [!IMPORTANT]
-> CLEAR is for education. It cannot diagnose or rule out disease. Scores do not measure medical risk. Never use CLEAR to make medical decisions.
-
-## What it does
-
-- **Frame one spot.** Center it in the circle, pinch to zoom and tap to refocus. You can also pick a sample from your photo library.
-- **See all six scores.** The top score counts up as the bars fill in. Compare the full distribution without leaving the photo.
-- **Retake a photo.** If the image is too small, lacks detail or falls outside the models’ scope, tap **Try Again** to return to the camera.
-- **Revisit a scan.** Open a History card to see the date, preview and original scores. Press and hold to remove one result or select several at once.
-- **Use iOS accessibility settings.** VoiceOver reads the top category and score together. Reduce Motion skips the animation. Reduce Transparency makes the camera controls solid.
-
-## How it works
-
-The [React Native app](mobile/README.md) removes location metadata and sends a JPEG to [FastAPI](backend/README.md) on your computer. The server checks image size and detail. Two PyTorch models then work from the same **224 × 224** center crop on the CPU.
-
-1. **CLIP ViT-B/32** screens the image. A filter trained on CLIP features decides whether the photo reaches the classifier.
-2. **EfficientNet-B0** scores actinic keratosis, basal cell carcinoma, melanoma, nevus, squamous cell carcinoma and seborrheic keratosis. A seventh output lets it reject unsupported inputs.
-
-By default, CLEAR withholds all labels and scores if either model rejects the photo or the top score falls below **0.60**. See the [phone study](ml/README.md#phone-study) and [classifier evaluation](ml/README.md#classifier-alone) for results and limitations.
-
-### Where photos go
-
-Taking or selecting a photo starts the upload automatically. Use only **non-sensitive samples on a trusted network**. The connection uses unencrypted HTTP. The server processes the image in memory and saves neither the photo nor the response.
-
-History keeps labeled results and small previews on the iPhone. iCloud Backup can include labels and scores but excludes the preview cache. To clear History, open **About → Delete All Saved Results**.
+> CLEAR is an educational project. In a [study of clinical phone photos](ml/README.md#phone-study), it missed **all eight melanomas**. Five received another label and three received no answer. Scores do not measure medical risk. Never use CLEAR to make medical decisions.
 
 ## Run it
 
-Extract the full download above and open the `CLEAR` folder. Choose the launcher for your computer.
+Download the ZIP above and extract the entire `CLEAR` folder. It includes both trained models. GitHub’s automatic source archives omit them.
 
-| Computer | Double-click |
+| Computer | Open |
 | :--- | :--- |
 | [Windows x64](mobile/README.md#run-on-windows) | `Start-CLEAR.cmd` |
 | [macOS 14 or later, Apple silicon or Intel](mobile/README.md#run-on-macos) | `Start-CLEAR.command` |
-| [Linux x86-64 with glibc](mobile/README.md#run-on-linux) | `Start-CLEAR.desktop` |
+| [Linux x86-64, glibc 2.28 or later](mobile/README.md#run-on-linux) | `Start-CLEAR.desktop` |
 
-1. Connect both devices to the same trusted Wi-Fi or connect the computer to your iPhone’s Personal Hotspot. On Windows, set the network to **Private**.
-2. Double-click the launcher. First launch needs internet access and takes a few minutes to set up Python, Node.js and the app packages. CLEAR verifies both [model hashes](ml/model.json) before starting.
-3. Sign in with the same [free Expo account](https://expo.dev/signup) on your computer and in [Expo Go](https://expo.dev/go) on your iPhone (SDK 58). Scan the QR code with Camera and allow local network access.
+1. Connect the computer and iPhone to the same trusted Wi-Fi, or connect the computer to the iPhone’s Personal Hotspot. On Windows, set the trusted network to **Private**.
+2. Open the launcher. First launch needs internet access to install Python, Node.js and the app packages. The launcher checks both [model hashes](ml/model.json) before starting.
+3. Sign in with the same [free Expo account](https://expo.dev/signup) on the computer and in [Expo Go](https://expo.dev/go) on the iPhone (SDK 58). Scan the QR code with Camera and allow local network access.
 
-Press **Control+C** in Terminal on macOS or Linux to stop CLEAR. On Windows, close both CLEAR windows.
+Use **only non-sensitive samples**. Taking or selecting a photo automatically sends a JPEG to your computer over unencrypted HTTP. To stop CLEAR, close both CLEAR windows on Windows or press **Control+C** in Terminal on macOS or Linux.
 
 [Connection help](mobile/README.md#connection-checks) · [Run from source](mobile/README.md#run-from-source) · [Try the API](backend/README.md#try-the-api)
 
-## How it was built
+## From Scan to History
 
-The classifier fits in **16.4 MB**. During training, EfficientNet-B0 learned from the reference label and a larger model’s scores for each of **2,607 clinical photos** from PAD-UFES and HIBA. This technique, called knowledge distillation, lets CLEAR run without the larger DermLIP model.
+**Scan** guides you to center one spot. Pinch to zoom, tap to refocus or pick a sample from the photo library. A sheet opens over the photo. Expand or scroll the sheet to compare all six scores. When CLEAR withholds a result, the sheet explains why and offers another try.
 
-In a [single-thread CPU benchmark](ml/README.md#cpu-benchmark), EfficientNet-B0 took **39.2 ms** per image at the median, down from 166.5 ms for the ConvNeXt-Tiny baseline. That’s **76% less time** for the classifier alone. The timing excludes the photo filter, network transfer and interface.
+**History** keeps labeled results on the iPhone. Tap a card to reopen the preview, date and original scores. Press and hold to delete one result, or tap **Select** to remove several. Declined scans and simulated results stay out of History.
+
+<details>
+<summary>See a saved result</summary>
+
+<p align="center">
+  <img src="docs/media/saved.png" width="560" alt="Illustrative History cards and an open saved result with its preview, score, timestamp and delete control">
+  <br>
+  <sub>Illustrative History entries using synthetic images and fictional scores.</sub>
+</p>
+
+</details>
+
+**About** explains the model study, photo handling and limitations. Use **Delete All Saved Results** there to clear History. VoiceOver reads the top category and score together. Reduce Motion skips the score animation.
+
+## What runs where
+
+- **[iPhone](mobile/README.md)** · The React Native app removes location metadata before upload. iCloud Backup can include saved labels and scores. The preview cache is excluded and iOS may clear it to free space.
+- **[Your computer](backend/README.md)** · FastAPI checks image size and detail in memory. The server saves neither the photo nor the response. Both models run on the CPU.
+- **[Expo CLI](mobile/README.md#what-stays-on-the-phone)** · The launchers disable optional telemetry. The signed-in CLI still sends Expo session details such as the computer name, LAN address and recent device installation IDs. Those updates contain no photos or scan results.
+
+## How the models work
+
+A filter built on **CLIP ViT-B/32** checks whether the photo resembles the images the classifier was trained to handle. **EfficientNet-B0** then scores six categories on the same 224 × 224 center crop. It can also reject unsupported inputs. By default, CLEAR shows scores only if both checks pass and the highest category score reaches **0.60**.
+
+The 16.4 MB classifier learned from clinical labels and a larger DermLIP model’s scores through knowledge distillation. In a [single-thread CPU benchmark](ml/README.md#cpu-benchmark), the classifier alone took 39.2 ms per image at the median, compared with 166.5 ms for the ConvNeXt-Tiny baseline. The benchmark excludes the photo filter, network and interface.
+
+### What limited development
+
+The classifier trained on **2,607 clinical photos** from two sources. PAD-UFES-20 contributed 2,298 and HIBA contributed 309. Only 111 photos showed melanoma. That left few examples of how the same condition can look across people, cameras and lighting.
+
+The classifier’s pooled five-fold macro-F1 was **0.568**. When training used one source and testing used the other, the mean across both directions was **0.345**. The [evaluation and limitations](ml/README.md#what-the-data-can-tell-us) explain the splits, unanswered cases and what remains unknown on everyday phone photos.
+
+## Contributing
+
+CLEAR runs locally today. If there’s enough interest, I’ll consider hosting a demo. [Tell me what would help](https://github.com/aozbas/CLEAR/issues/new?title=Hosted%20demo) without sharing photos or medical information.
+
+The [contributing guide](CONTRIBUTING.md) covers setup, tests and pull requests. Follow the [security policy](SECURITY.md) to report a security or privacy problem privately.
 
 ## License
 
-The [MIT License](LICENSE) covers CLEAR’s original code and documentation text. The app icon, preview artwork, datasets, annotations, model weights and third-party materials have separate terms. Check the [sources and terms](ml/README.md#sources-and-terms) before redistribution.
+The [MIT License](LICENSE) covers CLEAR’s original code and documentation text. The app icon, preview artwork, datasets, annotations, model weights and third-party materials have [separate terms](ml/README.md#sources-and-terms).

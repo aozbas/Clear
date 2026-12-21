@@ -282,6 +282,7 @@ try {
             $expoEnvironment = [ordered]@{
                 "PATH" = $nodePath
                 "NODE_ENV" = "development"
+                "EXPO_NO_TELEMETRY" = "1"
                 "CI" = $null
                 "EXPO_PACKAGER_PROXY_URL" = $null
                 "RCT_METRO_PORT" = $null

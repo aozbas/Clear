@@ -40,8 +40,10 @@ function Get-PhoneExpoAccount($Command) {
 }
 
 function Connect-PhoneExpo([string]$MobileDir) {
+    $previousTelemetry = $env:EXPO_NO_TELEMETRY
     Push-Location -LiteralPath $MobileDir
     try {
+        $env:EXPO_NO_TELEMETRY = "1"
         $command = Get-PhoneExpoCommand
         $username = Get-PhoneExpoAccount $command
         if (-not $username) {
@@ -58,6 +60,7 @@ function Connect-PhoneExpo([string]$MobileDir) {
         }
         Write-Host "  On your iPhone, sign in to Expo Go with the same account as this PC ($username)."
     } finally {
+        $env:EXPO_NO_TELEMETRY = $previousTelemetry
         Pop-Location
     }
 }

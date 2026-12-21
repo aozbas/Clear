@@ -12,6 +12,7 @@ function Assert-Failure([scriptblock]$Run, [string]$Pattern) {
 }
 
 $originalDirectory = $PWD.Path
+$originalTelemetry = $env:EXPO_NO_TELEMETRY
 & {
     function npm.cmd {
         if ($PWD.Path -ne $PSScriptRoot -or $args[0] -ne 'ci' -or
@@ -38,6 +39,7 @@ function Add-ExpoReply([string]$Command, [int]$ExitCode, [string]$Message) {
     $responses.Enqueue(@($Command, $ExitCode, $Message))
 }
 function Invoke-OfflineExpo {
+    if ($env:EXPO_NO_TELEMETRY -ne "1") { throw "Expo CLI telemetry must be disabled during sign-in." }
     $command, $code, $message = $responses.Dequeue()
     if ($PWD.Path -ne $PSScriptRoot -or ($args -join " ") -cne $command) {
         throw "Unexpected Expo command or directory."
@@ -69,5 +71,6 @@ foreach ($invalid in "", "Not logged in", "anonymous", "robot", "build (robot)",
     Assert-Failure { Connect-PhoneExpo $PSScriptRoot } "personal account"
 }
 if ($responses.Count -or $PWD.Path -ne $originalDirectory) { throw "Incorrect CLI sequence or directory." }
+if ($env:EXPO_NO_TELEMETRY -cne $originalTelemetry) { throw "Sign-in changed the caller's telemetry preference." }
 
 Write-Host "Expo sign-in checks passed."
