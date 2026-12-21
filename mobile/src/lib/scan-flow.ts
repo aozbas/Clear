@@ -16,7 +16,6 @@ export type ScanState =
       imageUri: string;
       mode: PredictionResponse['mode'];
       outcome: AbstainedOutcome;
-      message: string;
     }
   | { kind: 'error'; imageUri: string | null; message: string; canOpenSettings: boolean };
 
@@ -57,7 +56,6 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
         mode: response.mode,
         imageUri: state.imageUri,
         outcome: response.outcome,
-        message: response.message,
       };
     }
 

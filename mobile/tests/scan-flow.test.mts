@@ -73,7 +73,7 @@ describe('scan flow', () => {
     assert.equal(state.kind === 'result' && state.response.label, 'nevus');
   });
 
-  test('every abstention becomes an abstained state with its own message', () => {
+  test('a decline only keeps the outcome and mode, never the text from the server', () => {
     const state = scanReducer(uploading(), { type: 'succeeded', response: UNCERTAIN });
 
     assert.deepEqual(state, {
@@ -81,7 +81,6 @@ describe('scan flow', () => {
       mode: 'model',
       imageUri: 'file:///photo.jpg',
       outcome: 'classifier_uncertain',
-      message: 'No result is shown.',
     });
   });
 

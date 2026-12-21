@@ -310,6 +310,20 @@ describe('local history', () => {
     assert.equal(fake.state.index, null);
   });
 
+  test('Delete All notifies immediately and reads from a listener see the cleared index', async () => {
+    const history = newHistory();
+    const reads: ReturnType<typeof history.list>[] = [];
+    const unsubscribe = history.subscribeToClear(() => reads.push(history.list()));
+    await history.save(input());
+    const deleting = history.clear();
+    assert.equal(reads.length, 1);
+    await deleting;
+    assert.deepEqual(await reads[0], []);
+    unsubscribe();
+    await history.clear();
+    assert.equal(reads.length, 1);
+  });
+
   test('three saves at the same moment all survive', async () => {
     const history = newHistory();
 

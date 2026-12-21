@@ -5,8 +5,8 @@ import { text } from '@/theme/ui';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withSpring,
@@ -21,17 +21,16 @@ function easeOutCubic(t: number) {
 }
 
 /** The score counts up from 0 once. With Reduce Motion on, it starts at its final value. */
-function useCountUp(target: number): number {
-  const reduced = useReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
+function useCountUp(target: number, animated: boolean): number {
+  const [value, setValue] = useState(animated ? 0 : target);
+  const [start] = useState(Date.now);
 
   useEffect(() => {
-    if (reduced) {
+    if (!animated) {
       setValue(target);
       return;
     }
     let frame = 0;
-    const start = Date.now();
     const step = () => {
       const t = Math.min(1, (Date.now() - start) / COUNT_MS);
       setValue(target * easeOutCubic(t));
@@ -39,26 +38,28 @@ function useCountUp(target: number): number {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target, reduced]);
+  }, [target, animated, start]);
 
-  return value;
+  return animated ? value : target;
 }
 
 /** The top result's score, counting up. Screen readers always hear the final value. */
 export function ScoreHeadline({
   score,
+  animated,
   simulated = false,
 }: {
   score: number;
+  animated: boolean;
   simulated?: boolean;
 }) {
-  const shown = useCountUp(score);
+  const shown = useCountUp(score, animated);
   const description = simulated ? 'simulated score' : 'model score';
   return (
     <Text
       style={text.body}
       accessible
-      accessibilityLabel={`${formatScore(score)} ${description}`}
+      accessibilityLabel={`${formatScore(score, true)} ${description}`}
       testID="score-headline"
     >
       <Text style={styles.number}>{formatScore(shown)}</Text> {description}
@@ -67,17 +68,16 @@ export function ScoreHeadline({
 }
 
 function Bar({ score, index, animated }: { score: number; index: number; animated: boolean }) {
-  const reduced = useReducedMotion() || !animated;
-  const width = useSharedValue(reduced ? score : 0);
+  const width = useSharedValue(animated ? 0 : score);
 
   useEffect(() => {
-    width.value = reduced
-      ? score
-      : withDelay(index * BAR_STAGGER_MS, withSpring(score, BAR_SPRING));
-  }, [score, index, reduced, width]);
+    width.value = animated
+      ? withDelay(index * BAR_STAGGER_MS, withSpring(score, BAR_SPRING), ReduceMotion.Never)
+      : score;
+  }, [score, index, animated, width]);
 
   const style = useAnimatedStyle(() => ({
-    width: `${Math.round(width.value * 100)}%`,
+    width: `${Math.min(1, Math.max(0, width.value)) * 100}%`,
   }));
   return (
     <View
@@ -97,11 +97,11 @@ function Bar({ score, index, animated }: { score: number; index: number; animate
  */
 export function ScoreBars({
   rows,
-  animated = true,
+  animated,
   simulated = false,
 }: {
   rows: ClassScoreRow[];
-  animated?: boolean;
+  animated: boolean;
   simulated?: boolean;
 }) {
   return (
@@ -111,7 +111,7 @@ export function ScoreBars({
           key={row.label}
           style={styles.row}
           accessible
-          accessibilityLabel={`${simulated ? 'Simulated score. ' : ''}${displayLabel(row.label)}, ${formatScore(row.score)}`}
+          accessibilityLabel={`${simulated ? 'Simulated score. ' : ''}${displayLabel(row.label)}, ${formatScore(row.score, true)}`}
         >
           <View style={styles.names}>
             <Text style={styles.name}>{displayLabel(row.label)}</Text>

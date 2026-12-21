@@ -68,5 +68,5 @@ export const UNCERTAIN: PredictionResponse = {
 export const UNSUPPORTED: PredictionResponse = {
   ...UNCERTAIN,
   outcome: 'unsupported_image',
-  message: 'No result is shown because this photo type was not evaluated.',
+  message: 'Clear could not classify this photo.',
 };

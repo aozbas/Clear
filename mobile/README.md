@@ -77,6 +77,7 @@ npm.cmd start
 
 ## Connection checks
 
+- **Expo offline mode.** Expo Go on iPhone needs an online account check, even if you already signed in. To allow it for one launch on macOS or Linux, run `EXPO_OFFLINE=0 bash ./start-clear.sh` in the Clear folder. On Windows, open a new PowerShell window there, run `$env:EXPO_OFFLINE = '0'`, then run `.\Start-Clear.cmd`. Close that PowerShell window when you finish.
 - **Connection timed out.** Open `http://192.168.1.42:8000/health` in iPhone Safari with your computer’s address. Look for `ok`. Check that the firewall allows the phone to reach Python on TCP 8000 and Node on TCP 8081 on the trusted network. Expo can listen on all adapters. If Wi-Fi isolates devices, connect the computer to the iPhone’s Personal Hotspot and restart Clear.
 - **Wrong network.** Select your Wi-Fi or Ethernet address with `bash ./start-clear.sh --lan-ip 192.168.1.42` on macOS or Linux, or `.\Start-Clear.cmd -LanIp 192.168.1.42` on Windows. The phone’s `localhost` points to the phone.
 - **Missing DLL while loading PyTorch.** Install Microsoft’s [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) and retry.

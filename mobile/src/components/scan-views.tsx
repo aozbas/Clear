@@ -2,8 +2,9 @@ import { ActionButton } from '@/components/action-button';
 import { GlassButton } from '@/components/glass-button';
 import { Pill, ScanCamera } from '@/components/scan-camera';
 import { ScoreBars, ScoreHeadline } from '@/components/score-reveal';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import type { Photo, SaveStatus, ScanController } from '@/hooks/use-scan';
-import { ABSTENTION_TITLES, displayLabel, formatScore, RESULT_LIMITS } from '@/lib/labels';
+import { DECLINES, displayLabel, formatScore, RESULT_LIMITS } from '@/lib/labels';
 import { displayableClassScores } from '@/lib/prediction';
 import type { ScanState } from '@/lib/scan-flow';
 import { layout, TAB_BAR_HEIGHT, text } from '@/theme/ui';
@@ -45,6 +46,8 @@ function FrozenPhoto({ uri, label }: { uri: string | null; label: string }) {
       {uri ? (
         <Image
           cachePolicy="none" // the photo is not kept on disk by the image library
+          enforceEarlyResizing
+          autoplay={false}
           source={{ uri }}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
@@ -175,6 +178,7 @@ function useFocusFirst() {
 export function ScanOutcome({ scan, onClose, onChoosePhoto }: OutcomeProps) {
   const { state, saveStatus } = scan;
   const simulated = isSimulated(state);
+  const animated = !useReduceMotion();
   const [first, focusPlaced] = useFocusFirst();
   const announcedSave = useRef<SaveStatus>('idle');
 
@@ -202,8 +206,8 @@ export function ScanOutcome({ scan, onClose, onChoosePhoto }: OutcomeProps) {
           accessibilityRole="header"
           accessibilityLabel={
             simulated
-              ? `Simulated result. No model ran. ${label}. ${formatScore(score)} simulated score.`
-              : `Experimental result, not a diagnosis. ${label}. ${formatScore(score)} model score.`
+              ? `Simulated result. No model ran. ${label}. ${formatScore(score, true)} simulated score.`
+              : `Experimental result, not a diagnosis. ${label}. ${formatScore(score, true)} model score.`
           }
           style={styles.summary}
         >
@@ -211,7 +215,7 @@ export function ScanOutcome({ scan, onClose, onChoosePhoto }: OutcomeProps) {
           <Text style={[text.title, { fontSize: 30 }]} selectable>
             {label}
           </Text>
-          <ScoreHeadline score={score} simulated={simulated} />
+          <ScoreHeadline score={score} animated={animated} simulated={simulated} />
         </View>
         <View style={layout.card}>
           <Text style={text.title} accessibilityRole="header">
@@ -228,7 +232,7 @@ export function ScanOutcome({ scan, onClose, onChoosePhoto }: OutcomeProps) {
             <Text style={text.title} accessibilityRole="header">
               {simulated ? 'Simulated scores' : 'All categories'}
             </Text>
-            <ScoreBars rows={scores} simulated={simulated} />
+            <ScoreBars rows={scores} animated={animated} simulated={simulated} />
           </View>
         ) : null}
         {!simulated && SAVE_MESSAGES[saveStatus] ? (
@@ -239,8 +243,10 @@ export function ScanOutcome({ scan, onClose, onChoosePhoto }: OutcomeProps) {
     );
   }
 
-  const title = state.kind === 'abstained' ? ABSTENTION_TITLES[state.outcome] : 'Could not finish';
-  const message = state.kind === 'abstained' || state.kind === 'error' ? state.message : '';
+  const { title, message } =
+    state.kind === 'abstained'
+      ? DECLINES[state.outcome]
+      : { title: 'Could not finish', message: state.kind === 'error' ? state.message : '' };
   return (
     <>
       <View

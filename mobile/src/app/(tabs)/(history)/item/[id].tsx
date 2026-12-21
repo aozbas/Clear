@@ -1,6 +1,7 @@
 import { ActionButton } from '@/components/action-button';
 import { ScoreBars } from '@/components/score-reveal';
 import { SavedPhoto } from '@/components/saved-photo';
+import { confirmResultDeletion, showDeleteFailed } from '@/lib/history-alerts';
 import { history } from '@/lib/history-storage';
 import type { HistoryEntry } from '@/lib/history';
 import { displayLabel, formatScore, formatWhen, RESULT_LIMITS } from '@/lib/labels';
@@ -8,8 +9,15 @@ import { sortedClassScoreRows } from '@/lib/prediction';
 import { colors } from '@/theme/colors';
 import { layout, text } from '@/theme/ui';
 import { router, Stack, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Alert, ScrollView, Text, View } from 'react-native';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { AccessibilityInfo, ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 type Loaded =
   | { status: 'loading' }
@@ -18,6 +26,11 @@ type Loaded =
   | { status: 'ready'; entry: HistoryEntry };
 
 export default function ResultScreen() {
+  const generation = useSyncExternalStore(history.subscribeToClear, () => history.generation);
+  return <SavedResult key={generation} />;
+}
+
+function SavedResult() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -37,16 +50,11 @@ export default function ResultScreen() {
   useFocusEffect(
     useCallback(() => {
       let alive = true;
-      const generation = history.generation;
       setLoaded({ status: 'loading' });
       history
         .get(String(id))
         .then((entry) => {
           if (!alive) return;
-          if (generation !== history.generation) {
-            setAttempt((value) => value + 1);
-            return;
-          }
           setLoaded(entry ? { status: 'ready', entry } : { status: 'missing' });
         })
         .catch(() => alive && setLoaded({ status: 'error' }));
@@ -67,7 +75,7 @@ export default function ResultScreen() {
       const { entry } = loaded;
       AccessibilityInfo.announceForAccessibility(
         entry.mode === 'model'
-          ? `Saved result: ${displayLabel(entry.label)}, ${formatScore(entry.score)} model score.`
+          ? `Saved result: ${displayLabel(entry.label)}, ${formatScore(entry.score, true)} model score.`
           : `Older result, source unverified. ${displayLabel(entry.label)}. This could be a simulated example.`,
       );
     } else if (loaded.status === 'missing') {
@@ -122,28 +130,20 @@ export default function ResultScreen() {
   }
 
   const { entry } = loaded;
+  const scoreLabel = entry.mode === 'model' ? 'model score' : 'saved score';
 
-  function confirmDelete() {
-    Alert.alert('Delete this result?', 'The preview and result are removed from this phone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          history
-            .remove(entry.id)
-            .then(() => {
-              // Only if this page is still the one on screen: the person may have moved on.
-              if (!focusedNow.current) return;
-              if (router.canGoBack()) router.back();
-              else router.replace('/(tabs)/(history)');
-            })
-            .catch(() => {
-              if (focusedNow.current) Alert.alert('Could not delete', 'Try again.');
-            });
-        },
-      },
-    ]);
+  async function remove() {
+    try {
+      await history.remove(entry.id);
+    } catch {
+      // The result may already be gone even when removing the preview failed.
+      if (focusedNow.current) setAttempt((value) => value + 1);
+      showDeleteFailed(remove);
+      return;
+    }
+    if (!focusedNow.current) return;
+    if (router.canGoBack()) router.back();
+    else router.replace('/(tabs)/(history)');
   }
 
   return (
@@ -155,7 +155,7 @@ export default function ResultScreen() {
           icon="trash"
           accessibilityLabel="Delete this result"
           tintColor={colors.destructive}
-          onPress={confirmDelete}
+          onPress={() => confirmResultDeletion(remove)}
         />
       </Stack.Toolbar>
       <SavedPhoto uri={entry.imageUri} accessibilityLabel="The saved preview" />
@@ -172,8 +172,11 @@ export default function ResultScreen() {
         <Text accessibilityRole="header" style={[text.title, { fontSize: 28 }]} selectable>
           {displayLabel(entry.label)}
         </Text>
-        <Text style={text.body}>
-          {formatScore(entry.score)} {entry.mode === 'model' ? 'model score' : 'saved score'}
+        <Text
+          style={text.body}
+          accessibilityLabel={`${formatScore(entry.score, true)} ${scoreLabel}`}
+        >
+          {formatScore(entry.score)} {scoreLabel}
         </Text>
       </View>
       <View style={layout.card}>

@@ -7,12 +7,12 @@ import { deleteCachedFile } from '@/lib/image';
 import type { ScanState } from '@/lib/scan-flow';
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { CLASSIFICATION, UNCERTAIN, UNSUPPORTED } from './fixtures';
+import { CLASSIFICATION, SCORES } from './fixtures';
 import { requestPermission, setCameraPermission, takePicture } from './mocks/expo-camera';
 import { setReducedMotion } from './mocks/reanimated';
 import type { ReactNode } from 'react';
 import { AccessibilityInfo, AppState } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Gesture, GestureHandlerRootView } from 'react-native-gesture-handler';
 
 jest.mock('@/hooks/use-scan', () => ({ useScan: jest.fn() }));
 jest.mock('@/lib/image', () => ({ deleteCachedFile: jest.fn() }));
@@ -60,9 +60,72 @@ beforeEach(() => {
   jest.clearAllMocks();
   setCameraPermission({ granted: true, canAskAgain: true });
   setReducedMotion(true);
+  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
 });
 
+function motionListener() {
+  const calls = jest.mocked(AccessibilityInfo.addEventListener).mock.calls;
+  const listeners = calls.filter(([event]) => event === 'reduceMotionChanged');
+  expect(listeners).toHaveLength(1);
+  return listeners[0][1];
+}
+
 describe('Scan tab: the full-screen camera', () => {
+  test('the shutter respects Reduce Motion changes since launch and while the camera is open', async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(false);
+    await renderStage(controller({ kind: 'idle' }));
+    const camera = screen.getByTestId('camera-zoom-0', { includeHiddenElements: true });
+    expect(camera).toHaveProp('animateShutter', true);
+    const change = motionListener();
+    await act(async () => change(true));
+    expect(camera).toHaveProp('animateShutter', false);
+    await act(async () => change(false));
+    expect(camera).toHaveProp('animateShutter', true);
+  });
+
+  test('the camera guide stays centered as a large hint moves above it on a small screen', async () => {
+    await renderStage(controller({ kind: 'idle' }));
+    const circle = screen.getByTestId('camera-guide', { includeHiddenElements: true });
+    const hint = screen.getByText('Center one spot', { includeHiddenElements: true });
+    const layer = circle.parent!;
+    const caption = hint.parent!;
+    expect(layer).toHaveStyle({ justifyContent: 'center', alignItems: 'center' });
+    expect(circle).toHaveStyle({ aspectRatio: 1, boxShadow: expect.any(String) });
+    expect(hint).toHaveStyle({ backgroundColor: expect.any(String) });
+    await fireEvent(layer, 'layout', { nativeEvent: { layout: { width: 300, height: 800 } } });
+    await fireEvent(caption, 'layout', { nativeEvent: { layout: { height: 30 } } });
+    expect(circle).toHaveStyle({ width: 174 });
+    expect(caption).toHaveStyle({ position: 'absolute', top: 501 });
+
+    await fireEvent(layer, 'layout', { nativeEvent: { layout: { width: 300, height: 568 } } });
+    await fireEvent(caption, 'layout', { nativeEvent: { layout: { height: 180 } } });
+    expect(circle).toHaveStyle({ width: 148 });
+    expect(caption).toHaveStyle({ position: 'absolute', bottom: 372 });
+  });
+
+  test.each([true, false])(
+    'pinch, tap and VoiceOver actions share the shutter lock (busy %s)',
+    async (busy) => {
+      const race = jest.spyOn(Gesture, 'Race');
+      try {
+        await renderStage(controller({ kind: 'idle' }, { busy }));
+        const gesture = expect.objectContaining({
+          config: expect.objectContaining({ enabled: !busy }),
+        });
+        expect(race).toHaveBeenLastCalledWith(gesture, gesture);
+        const camera = screen.getByRole('adjustable');
+        await fireEvent(camera, 'accessibilityAction', {
+          nativeEvent: { actionName: 'increment' },
+        });
+        expect(camera).toHaveAccessibilityValue({
+          text: busy ? 'Not zoomed in' : 'Zoom level 10 percent',
+        });
+      } finally {
+        race.mockRestore();
+      }
+    },
+  );
+
   test('exposes the camera, shutter and photo library by their roles and names', async () => {
     jest.mocked(useScan).mockReturnValue(controller({ kind: 'idle' }));
     await render(
@@ -155,7 +218,7 @@ describe('Scan tab: the full-screen camera', () => {
     expect(takePicture).not.toHaveBeenCalled();
   });
 
-  test('a camera that can still ask shows "Allow Camera", and the shutter stays off', async () => {
+  test('Use Camera explains the permission prompt and leaves the library available', async () => {
     setCameraPermission({ granted: false, canAskAgain: true });
     const user = userEvent.setup();
     await renderStage(controller({ kind: 'idle' }));
@@ -163,7 +226,10 @@ describe('Scan tab: the full-screen camera', () => {
     // No dead shutter while there is no camera, like Camera's own permission screen.
     expect(screen.queryByRole('button', { name: 'Take photo' })).not.toBeOnTheScreen();
     expect(screen.queryByText(/not stored/)).not.toBeOnTheScreen();
-    await user.press(screen.getByRole('button', { name: 'Allow Camera' }));
+    const camera = screen.getByRole('button', { name: 'Use Camera' });
+    expect(camera).toHaveProp('accessibilityHint', 'Opens the iOS camera permission prompt.');
+    expect(screen.getByRole('button', { name: 'Choose Photo' })).toBeEnabled();
+    await user.press(camera);
 
     expect(requestPermission).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Choose Photo' })).toBeEnabled();
@@ -175,7 +241,7 @@ describe('Scan tab: the full-screen camera', () => {
 
     expect(screen.getByText(/Camera access is off/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Open Settings' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'Allow Camera' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Use Camera' })).not.toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Choose Photo' })).toBeEnabled();
   });
 
@@ -229,6 +295,11 @@ describe('Scan tab: the full-screen camera', () => {
     expect(screen.getByLabelText('The photo that was checked').props.nativeID).toBe(
       RESULT.imageUri,
     );
+  });
+
+  test('an animated library photo stays still behind the result sheet', async () => {
+    await renderStage(controller({ ...RESULT, imageUri: 'file:///cache/sample.gif' }));
+    expect(screen.getByLabelText('The photo that was checked')).toHaveProp('autoplay', false);
   });
 
   test('with Reduce Transparency on, the floating controls are solid instead of glass', async () => {
@@ -302,7 +373,10 @@ describe('Scan tab: the full-screen camera', () => {
     const user = userEvent.setup();
     await renderStage(scan);
 
-    expect(screen.getByRole('image', { name: 'The photo being classified' })).toBeOnTheScreen();
+    expect(screen.getByRole('image', { name: 'The photo being classified' })).toHaveProp(
+      'enforceEarlyResizing',
+      true,
+    );
     expect(screen.getByText('Classifying…')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Take photo' })).not.toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Choose Photo' })).not.toBeOnTheScreen();
@@ -374,7 +448,6 @@ describe('the result sheet', () => {
         mode: 'mock',
         imageUri: 'file:///x.jpg',
         outcome: 'classifier_uncertain',
-        message: UNCERTAIN.message,
       }),
     );
     expect(screen.getByText('Simulated result. No model ran.')).toBeOnTheScreen();
@@ -400,6 +473,14 @@ describe('the result sheet', () => {
     await user.press(screen.getByRole('button', { name: 'Scan Another Photo' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('small positive scores stay distinct from zero visually and in VoiceOver', async () => {
+    const class_scores = { ...SCORES, melanoma: 0.003, nevus: 0.917 };
+    const response = { ...CLASSIFICATION, class_scores, model_score: class_scores.nevus };
+    await renderSheet(controller({ kind: 'result', imageUri: 'file:///x.jpg', response }));
+    expect(screen.getByText('<1%')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Melanoma, less than 1 percent')).toBeOnTheScreen();
   });
 
   test('result: a screen reader starts on one summary that says what it is', async () => {
@@ -445,12 +526,30 @@ describe('the result sheet', () => {
 
   test('result: the score counts up from 0, while screen readers hear the final score', async () => {
     setReducedMotion(false);
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(false);
     await renderSheet(controller(RESULT));
 
     const headline = screen.getByLabelText('90% model score');
     expect(headline).toHaveTextContent(/^0% model score$/);
     await act(async () => {
       jest.advanceTimersByTime(1000);
+    });
+    expect(headline).toHaveTextContent(/^90% model score$/);
+  });
+
+  test('result: one live Reduce Motion setting stops the score reveal even if the initial read is late', async () => {
+    setReducedMotion(false);
+    const pending = Promise.withResolvers<boolean>();
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockReturnValueOnce(pending.promise);
+    await renderSheet(controller(RESULT));
+    const headline = screen.getByLabelText('90% model score');
+    expect(headline).toHaveTextContent(/^0% model score$/);
+    const change = motionListener();
+    await act(async () => change(true));
+    expect(headline).toHaveTextContent(/^90% model score$/);
+    await act(async () => pending.resolve(false));
+    await act(async () => {
+      jest.advanceTimersByTime(100);
     });
     expect(headline).toHaveTextContent(/^90% model score$/);
   });
@@ -480,11 +579,12 @@ describe('the result sheet', () => {
   });
 
   test.each([
-    ['classifier_uncertain', UNCERTAIN, 'Too uncertain to classify'],
-    ['unsupported_image', UNSUPPORTED, 'Photo type not evaluated'],
+    ['classifier_uncertain', 'Too uncertain to classify', 'No category scored high enough'],
+    ['unsupported_image', 'Photo declined', 'Clear couldn’t classify this photo'],
+    ['poor_image_quality', 'Not enough visible detail', 'Choose a larger, sharper sample'],
   ] as const)(
     'abstained (%s): shows its title and message and no category',
-    async (_n, response, title) => {
+    async (outcome, title, explanation) => {
       const onChoosePhoto = jest.fn();
       const user = userEvent.setup();
       await renderSheet(
@@ -492,15 +592,15 @@ describe('the result sheet', () => {
           kind: 'abstained',
           mode: 'model',
           imageUri: 'file:///x.jpg',
-          outcome: response.outcome as 'classifier_uncertain' | 'unsupported_image',
-          message: response.message,
+          outcome,
         }),
         jest.fn(),
         onChoosePhoto,
       );
 
       expect(screen.getByText(title)).toBeOnTheScreen();
-      expect(screen.getByText(response.message)).toBeOnTheScreen();
+      expect(screen.getByText(new RegExp(explanation))).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: new RegExp(explanation) })).toBeOnTheScreen();
       expect(screen.queryByText('Experimental result')).not.toBeOnTheScreen();
       await user.press(screen.getByRole('button', { name: 'Choose Photo' }));
       expect(onChoosePhoto).toHaveBeenCalledTimes(1);
@@ -639,7 +739,6 @@ describe('the camera screen and the sheet together', () => {
       mode: 'model',
       imageUri: 'file:///x.jpg',
       outcome: 'unsupported_image',
-      message: UNSUPPORTED.message,
     });
     const user = userEvent.setup();
     const { rerender } = await renderScreen(declined, true);
@@ -677,6 +776,46 @@ describe('the camera screen and the sheet together', () => {
     expect(declined.pickPhoto).toHaveBeenCalledTimes(1);
   });
 
+  test.each(['before', 'after'])(
+    'leaving Scan %s the sheet resets cancels a pending photo picker',
+    async (when) => {
+      const routerMock = jest.requireMock('expo-router') as { useIsFocused: () => boolean };
+      const focus = jest.spyOn(routerMock, 'useIsFocused').mockReturnValue(false);
+      try {
+        const declined = controller({
+          kind: 'abstained',
+          mode: 'model',
+          imageUri: 'file:///x.jpg',
+          outcome: 'unsupported_image',
+        });
+        const idle = controller({ kind: 'idle' }, { pickPhoto: declined.pickPhoto });
+        const view = await renderScreen(declined, true);
+        const user = userEvent.setup();
+        await user.press(screen.getByRole('button', { name: 'Choose Photo' }));
+        const show = async (focused: boolean, scan: ScanController) => {
+          focus.mockReturnValue(focused);
+          jest.mocked(useScan).mockReturnValue(scan);
+          await view.rerender(
+            <Root>
+              <ScanProvider>
+                <ScanScreen />
+              </ScanProvider>
+            </Root>,
+          );
+        };
+        await show(true, when === 'before' ? declined : idle);
+        await show(false, idle);
+        await show(true, idle);
+        await act(async () => {
+          jest.advanceTimersByTime(1000);
+        });
+        expect(idle.pickPhoto).not.toHaveBeenCalled();
+      } finally {
+        focus.mockRestore();
+      }
+    },
+  );
+
   test('the sheet has a Close button at the top that closes it and starts over', async () => {
     const scan = controller(RESULT);
     jest.mocked(useScan).mockReturnValue(scan);
@@ -711,7 +850,7 @@ describe('the camera screen and the sheet together', () => {
     expect(screen.queryByText('Experimental result')).not.toBeOnTheScreen();
   });
 
-  test('a photo that arrives after leaving the tab is deleted, not scanned', async () => {
+  test('an unfocused Scan tab cannot take a photo or open the library', async () => {
     const scan = controller({ kind: 'idle' });
     jest.mocked(useScan).mockReturnValue(scan);
     const routerMock = jest.requireMock('expo-router') as { useIsFocused: () => boolean };
@@ -725,12 +864,16 @@ describe('the camera screen and the sheet together', () => {
           </ScanProvider>
         </Root>,
       );
+      expect(screen.getByRole('adjustable')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Take photo' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Choose Photo' })).toBeDisabled();
       await user.press(screen.getByRole('button', { name: 'Take photo' }));
     } finally {
       focused.mockRestore();
     }
 
     expect(scan.capture).not.toHaveBeenCalled();
-    expect(deleteCachedFile).toHaveBeenCalledWith('file:///cache/camera.jpg');
+    expect(takePicture).not.toHaveBeenCalled();
+    expect(deleteCachedFile).not.toHaveBeenCalled();
   });
 });

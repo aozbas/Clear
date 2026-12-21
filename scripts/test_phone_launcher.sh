@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Exercise the real launcher in an offline checkout with fake runtimes and services.
 set -euo pipefail
-unset Clear_DESKTOP
+unset Clear_DESKTOP EXPO_OFFLINE
 host=$(uname -s)
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 fixture=$(mktemp -d)
@@ -144,6 +144,16 @@ check_options() {
 
 check_installed() {
     local setup=$1 state
+    for state in 1 TrUe invalid; do
+        EXPO_OFFLINE=$state check offline-flag error ''
+        grep -Fq 'EXPO_OFFLINE=0 bash ./start-clear.sh' "$fixture/log"
+    done
+    EXPO_OFFLINE=1 check ready ok 'validate address models' --validate-only
+    EXPO_OFFLINE=1 check reuse ok "$setup address models" --setup-only
+    EXPO_OFFLINE=1 check no-lan ok "$setup" --install-only
+    for state in 0 FaLsE; do
+        EXPO_OFFLINE=$state check signed-in ok "$setup address models account services" --lan-ip 192.168.1.23
+    done
     check no-lan ok "$setup" --install-only
     check reuse ok "$setup address models" --setup-only
     check ready ok 'validate address models' --validate-only

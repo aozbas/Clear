@@ -37,12 +37,24 @@ jest.mock('expo-image', () => {
       accessibilityLabel,
       accessibilityRole,
       source,
-    }: ViewProps & { source?: { uri?: string } }) =>
+      enforceEarlyResizing,
+      autoplay,
+      onError,
+    }: ViewProps & {
+      source?: { uri?: string };
+      enforceEarlyResizing?: boolean;
+      autoplay?: boolean;
+      onError?: () => void;
+    }) =>
       React.createElement(View, {
         accessible,
         accessibilityLabel,
         accessibilityRole,
         nativeID: source?.uri,
+        testID: source?.uri,
+        enforceEarlyResizing,
+        autoplay,
+        onError,
       }),
   };
 });

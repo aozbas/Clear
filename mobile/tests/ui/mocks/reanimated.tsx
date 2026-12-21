@@ -6,6 +6,7 @@ import { View } from 'react-native';
  */
 
 const finalValue = (...args: unknown[]) => args[args.length - 1];
+export const ReduceMotion = { Never: 'never' };
 export const withTiming = (value: unknown) => value;
 export const withSpring = (value: unknown) => value;
 export const withDelay = (_ms: number, value: unknown) => value;

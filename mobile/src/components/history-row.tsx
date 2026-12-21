@@ -32,16 +32,31 @@ type Props = {
   onToggle?: () => void;
 };
 
-function Summary({ entry }: { entry: HistoryEntry }) {
+function Summary({
+  entry,
+  unavailable,
+  onError,
+}: {
+  entry: HistoryEntry;
+  unavailable: boolean;
+  onError: () => void;
+}) {
   return (
     <>
-      <Image
-        source={{ uri: entry.imageUri }}
-        cachePolicy="memory" // no second copy on disk that outlives a deleted result
-        style={styles.thumb}
-        contentFit="cover"
-        accessible={false}
-      />
+      {unavailable ? (
+        <View style={[styles.thumb, styles.placeholder]}>
+          <SymbolView name="photo" size={24} tintColor={colors.secondaryLabel} accessible={false} />
+        </View>
+      ) : (
+        <Image
+          source={{ uri: entry.imageUri }}
+          cachePolicy="memory" // no second copy on disk that outlives a deleted result
+          style={styles.thumb}
+          contentFit="cover"
+          accessible={false}
+          onError={onError}
+        />
+      )}
       <View style={styles.info}>
         <View style={styles.titleRow}>
           <Text style={styles.name}>{displayLabel(entry.label)}</Text>
@@ -73,15 +88,24 @@ export function HistoryRow({
   // Once a press is held long enough to be a long press, the card stops looking pressed, so it
   // lifts into the menu at full strength.
   const [held, setHeld] = useState(false);
+  const [missingUri, setMissingUri] = useState<string | null>(null);
+  const unavailable = missingUri === entry.imageUri;
   // When the press began. A press held as long as a long press never opens the result, even if the
   // finger drifted enough for React Native to drop its own long-press timer.
   const pressedAt = useRef<number | null>(null);
   useEffect(() => setHeld(false), [selecting]);
   const score =
     entry.mode === 'model'
-      ? `${formatScore(entry.score)} model score`
+      ? `${formatScore(entry.score, true)} model score`
       : 'Older result, source unverified';
-  const description = `${displayLabel(entry.label)}, ${score}, ${formatWhen(entry.createdAt)}`;
+  const description = `${displayLabel(entry.label)}, ${score}, ${formatWhen(entry.createdAt)}${unavailable ? '. Preview unavailable.' : ''}`;
+  const summary = (
+    <Summary
+      entry={entry}
+      unavailable={unavailable}
+      onError={() => setMissingUri(entry.imageUri)}
+    />
+  );
 
   if (selecting) {
     return (
@@ -101,7 +125,7 @@ export function HistoryRow({
               accessible={false}
             />
           </Animated.View>
-          <Summary entry={entry} />
+          {summary}
         </Pressable>
       </Animated.View>
     );
@@ -143,7 +167,7 @@ export function HistoryRow({
                   delayLongPress={HOLD_MS}
                   style={({ pressed }) => [styles.row, { opacity: pressed && !held ? 0.7 : 1 }]}
                 >
-                  <Summary entry={entry} />
+                  {summary}
                 </Pressable>
               </RNHostView>
             </Group>
@@ -165,6 +189,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
   },
   thumb: { width: 64, height: 64, borderRadius: 14, backgroundColor: colors.fill },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
   info: { flex: 1, gap: 2 },
   name: { fontSize: 17, fontWeight: '600', color: colors.label, flexShrink: 1 },
   titleRow: {

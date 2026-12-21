@@ -25,7 +25,7 @@
 
 Your iPhone needs **iOS 16.4 or later** to run [Expo Go](https://apps.apple.com/app/expo-go/id982107779) for SDK 58.
 
-**[Download Clear 1.0.0](https://github.com/aozbas/Clear/releases/latest)** · 231 MB · Windows, macOS and Linux
+**[Download Clear 1.0.0](https://github.com/aozbas/Clear/releases/latest)** · 230 MB · Windows, macOS and Linux
 
 Under **Assets**, choose `Clear-1.0.0.zip` and extract the entire `Clear` folder. This ZIP includes both trained models. GitHub’s automatic source archives omit them.
 
@@ -70,9 +70,9 @@ If the check fails, stop and download both files again from the [same release](h
 
 ## From Scan to History
 
-**Scan** guides you to center one spot. Pinch to zoom, tap to refocus or pick a sample from the photo library. A sheet opens over the photo. Expand or scroll the sheet to compare all six scores. When Clear withholds a result, the sheet explains why and offers another try.
+**Scan** guides you to center one spot. Pinch to zoom, tap to refocus or pick a sample from the photo library. Expand the result sheet to compare all six scores. Clear shows small positive scores as `<1%` and scores that would round up to 100% as `>99%`. When Clear declines a photo, the sheet explains why and offers another try.
 
-**History** keeps labeled results on the iPhone. Tap a card to reopen the preview, date and original scores. Press and hold to delete one result, or tap **Select** to remove several. Declined scans and simulated results stay out of History.
+**History** keeps labeled results on the iPhone. Tap a card to reopen the preview, date and original scores. If iOS clears a preview, the scores stay available. Press and hold to delete one result, or tap **Select** to remove several. Clear asks you to confirm before deleting. Declined scans and simulated results stay out of History.
 
 <details>
 <summary>See a saved result</summary>

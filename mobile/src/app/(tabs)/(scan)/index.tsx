@@ -42,12 +42,15 @@ export default function ScanScreen() {
   const { pickAfterClose, setPickAfterClose, pickPhoto, state } = scan;
   // Kept outside the effect: clearing the flag re-runs the effect, which must not cancel the timer.
   const pickTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    if (!focused) return;
+    return () => {
+      // Leaving Scan cancels the request even if the sheet hasn't finished resetting yet.
+      setPickAfterClose(false);
       if (pickTimer.current) clearTimeout(pickTimer.current);
-    },
-    [],
-  );
+      pickTimer.current = null;
+    };
+  }, [focused, setPickAfterClose]);
   useEffect(() => {
     if (!focused || !pickAfterClose || state.kind !== 'idle') return;
     setPickAfterClose(false);

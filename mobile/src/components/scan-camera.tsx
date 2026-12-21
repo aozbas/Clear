@@ -1,4 +1,5 @@
 import { ActionButton } from '@/components/action-button';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import type { Photo } from '@/hooks/use-scan';
 import { deleteCachedFile } from '@/lib/image';
 import { useReduceTransparency } from '@/hooks/use-reduce-transparency';
@@ -23,6 +24,7 @@ import {
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -34,6 +36,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const RING = 76;
 /** The row of floating camera controls: the shutter ring is the tallest part. */
 const CONTROLS_HEIGHT = 78;
+const HINT_GAP = 14;
 const ZOOM_PER_PINCH = 0.4; // how much zoom one doubling of the pinch adds
 const ZOOM_PER_ACTION = 0.1;
 const REFOCUS_HOLD_MS = 2500;
@@ -45,6 +48,8 @@ const CAMERA_ACTIONS = [
 ];
 // Drawn over the live camera picture, which has no light or dark mode, so these are always white.
 const OVER_CAMERA = 'rgba(255,255,255,0.92)';
+// Give white strokes a dark edge even when the subject fills the frame with white.
+const CAMERA_OUTLINE = '0px 0px 0px 1.5px rgba(0,0,0,0.55)';
 /** The opaque dark gray iOS uses for controls over a picture when Reduce Transparency is on. */
 const SOLID_OVER_CAMERA = 'rgb(28,28,30)';
 
@@ -65,9 +70,9 @@ function clamp(value: number) {
 export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props) {
   const focused = useIsFocused();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReduceMotion();
   const [permission, requestPermission, getPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
-  const previewCenter = useRef({ x: 0, y: 0 });
   const [ready, setReady] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -81,17 +86,11 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
   const [autofocus, setAutofocus] = useState<FocusMode>('off');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const ringX = useSharedValue(0);
-  const ringY = useSharedValue(0);
   const ringScale = useSharedValue(1);
   const ringOpacity = useSharedValue(0);
   const ringStyle = useAnimatedStyle(() => ({
     opacity: ringOpacity.value,
-    transform: [
-      { translateX: ringX.value - RING / 2 },
-      { translateY: ringY.value - RING / 2 },
-      { scale: ringScale.value },
-    ],
+    transform: [{ scale: ringScale.value }],
   }));
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -114,20 +113,28 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
   }
 
   function refocus() {
-    // Shown in the middle wherever the tap was, because the camera refocuses the whole picture.
-    ringX.value = previewCenter.current.x;
-    ringY.value = previewCenter.current.y;
-    ringScale.value = withSequence(
-      withTiming(1.3, { duration: 0 }),
-      withTiming(1, { duration: 220 }),
-    );
-    ringOpacity.value = withSequence(
-      withTiming(1, { duration: 120 }),
-      withDelay(800, withTiming(0, { duration: 300 })),
-    );
-    Haptics.selectionAsync().catch(() => undefined);
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    if (reducedMotion) {
+      ringScale.value = 1;
+      ringOpacity.value = 1;
+      later(800, () => {
+        ringOpacity.value = 0;
+      });
+    } else {
+      // The live setting above takes precedence over Reanimated's app-launch snapshot.
+      ringScale.value = withSequence(
+        ReduceMotion.Never,
+        withTiming(1.3, { duration: 0 }),
+        withTiming(1, { duration: 220 }),
+      );
+      ringOpacity.value = withSequence(
+        ReduceMotion.Never,
+        withTiming(1, { duration: 120 }),
+        withDelay(800, withTiming(0, { duration: 300 })),
+      );
+    }
+    Haptics.selectionAsync().catch(() => undefined);
     setAutofocus('off');
     later(50, () => setAutofocus('on'));
     later(REFOCUS_HOLD_MS, () => setAutofocus('off'));
@@ -139,7 +146,11 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
     setZoom(next);
   }
 
+  const granted = permission?.granted === true;
+  const cameraOn = granted && !startFailed;
+  const canShoot = focused && cameraOn && ready && !capturing && !disabled;
   const pinch = Gesture.Pinch()
+    .enabled(canShoot)
     .runOnJS(true)
     .onStart(() => {
       zoomAtStart.current = zoomNow.current;
@@ -148,16 +159,15 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
       changeZoom(zoomAtStart.current + Math.log2(event.scale) * ZOOM_PER_PINCH);
     });
   const tap = Gesture.Tap()
+    .enabled(canShoot)
     .runOnJS(true)
     .onEnd((event, success) => {
       if (success) refocus();
     });
 
-  const granted = permission?.granted === true;
-  const cameraOn = granted && !startFailed;
   // The notices scroll at large text sizes, and keep clear of the library button below them.
-  const noticeBottom = insets.bottom + TAB_BAR_HEIGHT + 12 + CONTROLS_HEIGHT + 16;
-  const canShoot = cameraOn && ready && !capturing && !disabled;
+  const controlsBottom = insets.bottom + TAB_BAR_HEIGHT + 12;
+  const noticeBottom = controlsBottom + CONTROLS_HEIGHT + 16;
   // Counts the times the person left this screen. A photo whose shutter was pressed before they
   // left is not scanned, even if they are back by the time it arrives.
   const departures = useRef(0);
@@ -218,11 +228,15 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
         </Text>
         <Text style={[text.body, { textAlign: 'center' }]}>
           {permission.canAskAgain
-            ? 'Clear uses the camera only while you scan.'
+            ? 'Clear uses the camera only while you scan. iOS will ask for camera access.'
             : 'Camera access is off. Turn it on in Settings, or choose a photo instead.'}
         </Text>
         {permission.canAskAgain ? (
-          <ActionButton label="Allow Camera" onPress={requestPermission} />
+          <ActionButton
+            label="Use Camera"
+            accessibilityHint="Opens the iOS camera permission prompt."
+            onPress={requestPermission}
+          />
         ) : (
           <ActionButton label="Open Settings" onPress={() => Linking.openSettings()} />
         )}
@@ -262,9 +276,6 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
           accessibilityState={{ disabled: !canShoot }}
           accessibilityValue={{ text: zoomDescription(zoom) }}
           accessibilityActions={CAMERA_ACTIONS}
-          onLayout={({ nativeEvent: { layout: bounds } }) => {
-            previewCenter.current = { x: bounds.width / 2, y: bounds.height / 2 };
-          }}
           onAccessibilityAction={({ nativeEvent: { actionName } }) => {
             if (!canShoot) return;
             if (actionName === 'increment') changeZoom(zoomNow.current + ZOOM_PER_ACTION);
@@ -280,29 +291,16 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
             active={focused && !disabled}
             zoom={zoom}
             autofocus={autofocus}
-            animateShutter
+            animateShutter={!reducedMotion}
             onCameraReady={() => setReady(true)}
             onMountError={() => setStartFailed(true)}
             accessible={false}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           />
-          <View
-            pointerEvents="none"
-            style={styles.guideLayer}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <View style={styles.guide} />
-            <Text style={styles.hint}>Center one spot</Text>
-          </View>
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.ring, ringStyle]}
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          />
+          <CameraGuide bottom={noticeBottom} failed={failed}>
+            <Animated.View style={[styles.ring, ringStyle]} />
+          </CameraGuide>
         </View>
       </GestureDetector>
     );
@@ -315,7 +313,7 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
       style={[StyleSheet.absoluteFill, { backgroundColor: cameraOn ? 'black' : colors.background }]}
     >
       {viewport}
-      <View style={[styles.bottom, { bottom: insets.bottom + TAB_BAR_HEIGHT + 12 }]}>
+      <View style={[styles.bottom, { bottom: controlsBottom }]}>
         {failed ? (
           <Pill>
             <Text style={[styles.pillText, { color: tint }]}>{CAPTURE_ERROR}</Text>
@@ -327,7 +325,7 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
             icon="photo.on.rectangle"
             tint={tint}
             onPress={onPickLibrary}
-            disabled={disabled || capturing}
+            disabled={!focused || disabled || capturing}
           />
           {cameraOn ? (
             <Pressable
@@ -343,7 +341,8 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
                   accessible={false}
                   style={[
                     styles.shutterDisc,
-                    { backgroundColor: tint, transform: [{ scale: pressed ? 0.88 : 1 }] },
+                    { backgroundColor: tint },
+                    pressed && (reducedMotion ? styles.pressed : styles.shrunk),
                   ]}
                 />
               )}
@@ -358,6 +357,53 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
   );
 }
 
+/** Keep the guide and focus ring on the center crop, regardless of caption size. */
+function CameraGuide({
+  bottom,
+  failed,
+  children,
+}: {
+  bottom: number;
+  failed: boolean;
+  children: ReactNode;
+}) {
+  const { top } = useSafeAreaInsets();
+  const solid = useReduceTransparency();
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
+  const [hintHeight, setHintHeight] = useState(0);
+  const below = height / 2 - bottom;
+  const above = height / 2 - top - 16;
+  const preferred = width * 0.29;
+  // Move the hint above the circle if larger text or an error would overlap the controls.
+  const hintSpace = HINT_GAP + hintHeight;
+  const hintAbove = failed || preferred + hintSpace > below;
+  const radius = Math.max(0, Math.min(preferred, below, (hintAbove ? above : below) - hintSpace));
+  const offset = height / 2 + radius + HINT_GAP;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.guideLayer, { opacity: height && hintHeight ? 1 : 0 }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize({ width: layout.width, height: layout.height })
+      }
+    >
+      <View testID="camera-guide" style={[styles.guide, { width: radius * 2 }]} />
+      {children}
+      <View
+        style={[styles.hintContainer, hintAbove ? { bottom: offset } : { top: offset }]}
+        onLayout={({ nativeEvent: { layout } }) => setHintHeight(layout.height)}
+      >
+        <Text style={[styles.hint, solid && { backgroundColor: SOLID_OVER_CAMERA }]}>
+          Center one spot
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /** A small floating glass label, like the ones the Camera app lays over its picture. */
 export function Pill({ children }: { children: ReactNode }) {
   const solid = useReduceTransparency();
@@ -366,7 +412,7 @@ export function Pill({ children }: { children: ReactNode }) {
     return <View style={[styles.pill, { backgroundColor }]}>{children}</View>;
   }
   return (
-    <GlassView style={styles.pill} glassEffectStyle="regular">
+    <GlassView style={styles.pill} glassEffectStyle="regular" colorScheme="dark">
       {children}
     </GlassView>
   );
@@ -415,12 +461,17 @@ function RoundGlass({
     const backgroundColor = overCamera
       ? solid
         ? SOLID_OVER_CAMERA
-        : 'rgba(0,0,0,0.45)'
+        : 'rgba(0,0,0,0.55)'
       : colors.card;
     return <View style={[styles.round, { backgroundColor }]}>{inner}</View>;
   }
   return (
-    <GlassView style={styles.round} glassEffectStyle="regular" isInteractive>
+    <GlassView
+      style={styles.round}
+      glassEffectStyle="regular"
+      colorScheme={tint === OVER_CAMERA ? 'dark' : 'auto'}
+      isInteractive
+    >
       {inner}
     </GlassView>
   );
@@ -446,26 +497,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   guide: {
-    width: '58%',
     aspectRatio: 1,
     borderRadius: 999,
     borderWidth: 2,
     borderColor: OVER_CAMERA,
+    boxShadow: CAMERA_OUTLINE,
   },
+  hintContainer: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
   hint: {
-    marginTop: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(0,0,0,0.64)',
     textAlign: 'center',
     fontSize: 15,
     fontWeight: '600',
     color: OVER_CAMERA,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowRadius: 4,
   },
   ring: {
     position: 'absolute',
-    left: 0,
-    top: 0,
     width: RING,
     height: RING,
     borderRadius: 12,
@@ -473,6 +524,7 @@ const styles = StyleSheet.create({
     // Neutral, not Camera's yellow: that square means "focused here", and this camera can only
     // refocus the whole picture.
     borderColor: OVER_CAMERA,
+    boxShadow: CAMERA_OUTLINE,
   },
   controls: {
     alignSelf: 'stretch',
@@ -484,15 +536,19 @@ const styles = StyleSheet.create({
   side: { width: 54, height: 54 },
   center: { alignItems: 'center', justifyContent: 'center' },
   round: { borderRadius: 27, overflow: 'hidden' },
-  shutterSpace: { width: 78, height: 78 },
+  shutterSpace: { width: CONTROLS_HEIGHT, height: CONTROLS_HEIGHT },
   shutter: {
-    width: 78,
-    height: 78,
+    width: CONTROLS_HEIGHT,
+    height: CONTROLS_HEIGHT,
     borderRadius: 39,
     borderWidth: 4,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    boxShadow: CAMERA_OUTLINE,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  pressed: { opacity: 0.65 },
+  shrunk: { transform: [{ scale: 0.88 }] },
   shutterDisc: { width: 62, height: 62, borderRadius: 31 },
 });
 

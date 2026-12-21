@@ -178,8 +178,8 @@ async def create_demo_prediction(
             predictor,
             "unsupported_image",
             (
-                "No result is shown because this image does not match the photo types evaluated "
-                "for this experiment. Try a clear, close-up photo of one visible skin spot."
+                "Clear could not classify this photo. "
+                "Try a different sample with one spot in the center."
             ),
         )
 
