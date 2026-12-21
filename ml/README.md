@@ -4,7 +4,7 @@
 
 The [backend](../backend/README.md) runs both models in PyTorch on the same [center crop resized to 224 × 224](preprocessing.py). If CLIP accepts the photo, EfficientNet-B0 can still [reject the input](decision.py) when its seventh output, “unsupported,” scores 0.50 or higher.
 
-For supported inputs, the six category scores sum to 1. By default, the API withholds the label and scores if the highest score falls below 0.60. Scores do not measure the chance of disease.
+For supported inputs, the six category scores sum to 1. By default, the API withholds the label and scores if the highest score falls below 0.60. Scores do not measure medical risk. Never use CLEAR to make medical decisions.
 
 ## Phone study
 
