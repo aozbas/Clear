@@ -28,6 +28,21 @@ def ml_imports(module: str) -> set[str]:
 
 
 class DockerfileTests(unittest.TestCase):
+    def test_setuptools_is_pinned_before_the_cpu_index_is_used(self) -> None:
+        backend = REPO / "backend"
+        pins = (backend / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        versions = [
+            line.removeprefix("setuptools==") for line in pins if line.startswith("setuptools==")
+        ]
+        self.assertEqual(len(versions), 1)
+        self.assertGreaterEqual(tuple(map(int, versions[0].split("."))), (84, 2, 1))
+
+        dockerfile = (backend / "Dockerfile").read_text(encoding="utf-8")
+        self.assertLess(
+            dockerfile.index("-r /tmp/requirements.txt"),
+            dockerfile.index("--index-url https://download.pytorch.org/whl/cpu"),
+        )
+
     def test_every_ml_module_the_backend_needs_is_copied_into_the_image(self) -> None:
         needed: set[str] = set()
         todo = list(RUNTIME_ROOTS)

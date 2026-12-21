@@ -13,8 +13,8 @@ RUN apt-get update \
 
 COPY backend/requirements.txt backend/requirements-model.txt /tmp/
 RUN python -m pip install --upgrade pip \
-    && python -m pip install --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-model.txt \
-    && python -m pip install -r /tmp/requirements.txt
+    && python -m pip install -r /tmp/requirements.txt \
+    && python -m pip install --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-model.txt
 
 RUN groupadd --system clear \
     && useradd --system --gid clear --home-dir /nonexistent --shell /usr/sbin/nologin clear

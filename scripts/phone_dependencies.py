@@ -94,6 +94,9 @@ def check_backend(backend: Path, mock: bool) -> None:
                 package in ("torch", "torchvision") and actual == version + "+cpu"
             ):
                 raise ValueError(f"{package} {actual} is installed, expected {version}.")
+            # Only the version matters for this build tool. Importing it changes distutils hooks.
+            if package == "setuptools":
+                continue
             module = "PIL" if package == "pillow" else package.replace("-", "_")
             try:
                 import_module(module)

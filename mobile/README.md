@@ -7,6 +7,8 @@ Take a photo or choose one from your library. The React Native app sends a copy 
 > [!WARNING]
 > Clear sends photos over **unencrypted HTTP**. Use only non-sensitive samples on a trusted network. Clear cannot diagnose or rule out disease.
 
+Install [Expo Go](https://apps.apple.com/app/expo-go/id982107779) for SDK 58 on an iPhone running **iOS 16.4 or later**.
+
 ## Run on macOS
 
 The [Clear release](../README.md#run-it) supports Apple silicon and Intel Macs running macOS 14 or later. Extract it in Finder, open `Clear` and double-click **Start-Clear.command**. Keep the Terminal window open. Complete Expo sign-in in the browser on your Mac, then scan the QR code on your iPhone. Press **Control+C** in Terminal to stop both services.
@@ -47,7 +49,7 @@ Use separate extractions if you switch operating systems. Each system needs its 
 
 On macOS or Linux, open Terminal in the extracted `Clear` folder. Run `bash ./start-clear.sh --setup-only` to install dependencies and check your network and both models. Run it again without the flag to launch. To install packages before joining the phone’s network, use `--install-only` instead.
 
-For manual startup in two Windows terminals, install [Python 3.13](https://www.python.org/downloads/windows/) (standard x64 build) and [Node.js 22](https://nodejs.org/en/download) (22.13 or later) with npm. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
+For manual startup in two Windows terminals, install [Python 3.13](https://www.python.org/downloads/windows/) (standard x64 build) and [Node.js 22](https://nodejs.org/en/download) (22.13 or later) with npm.
 
 Connect both devices to a trusted network marked **Private** on Windows. Run `ipconfig` on the PC and find the IPv4 address of the Wi-Fi or Ethernet adapter that reaches your phone. Replace `192.168.1.42` below with that address in both windows.
 

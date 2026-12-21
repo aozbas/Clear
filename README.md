@@ -23,6 +23,8 @@
 
 ## Run it
 
+Your iPhone needs **iOS 16.4 or later** to run [Expo Go](https://apps.apple.com/app/expo-go/id982107779) for SDK 58.
+
 **[Download Clear 1.0.0](https://github.com/aozbas/Clear/releases/latest)** · 231 MB · Windows, macOS and Linux
 
 Under **Assets**, choose `Clear-1.0.0.zip` and extract the entire `Clear` folder. This ZIP includes both trained models. GitHub’s automatic source archives omit them.
@@ -35,7 +37,7 @@ Under **Assets**, choose `Clear-1.0.0.zip` and extract the entire `Clear` folder
 
 1. Connect the computer and iPhone to the same trusted Wi-Fi, or connect the computer to the iPhone’s Personal Hotspot. On Windows, set the trusted network to **Private**.
 2. Open the launcher and keep internet access on for the Expo sign-in check. First launch also installs any missing tools and packages. The launcher checks both [model hashes](ml/model.json) before starting.
-3. Sign in with the same [free Expo account](https://expo.dev/signup) on the computer and in [Expo Go](https://expo.dev/go) on the iPhone (SDK 58). Scan the QR code with Camera and allow local network access.
+3. Sign in with the same [free Expo account](https://expo.dev/signup) on your computer and in Expo Go on your iPhone. Scan the QR code with Camera and allow local network access.
 
 Use **only non-sensitive samples**. Taking or selecting a photo automatically sends a JPEG to your computer over unencrypted HTTP. To stop Clear, close both Clear windows on Windows or press **Control+C** in Terminal on macOS or Linux.
 

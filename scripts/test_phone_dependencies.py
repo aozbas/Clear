@@ -140,6 +140,18 @@ class PhoneDependenciesTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "3.13"):
                 checks.check_backend(Path("backend"), mock=True)
 
+    def test_stale_setuptools_requires_an_upgrade_without_importing_it(self):
+        with (
+            patch.object(Path, "read_text", return_value="setuptools==84.2.1"),
+            patch.object(checks.metadata, "version", return_value="78.1.0") as version,
+            patch.object(checks, "import_module") as imported,
+        ):
+            with self.assertRaisesRegex(ValueError, "setuptools"):
+                checks.check_backend(Path("backend"), mock=False)
+            version.return_value = "84.2.1"
+            checks.check_backend(Path("backend"), mock=True)
+            imported.assert_not_called()
+
     def test_missing_windows_runtime_has_a_fix(self):
         with (
             patch.object(checks.sys, "platform", "win32"),
