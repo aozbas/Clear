@@ -18,7 +18,7 @@
 </div>
 
 > [!IMPORTANT]
-> CLEAR is an educational project. In a [study of clinical phone photos](ml/README.md#phone-study), it missed **all eight melanomas**. Five received another label and three received no answer. Scores do not measure medical risk. Never use CLEAR to make medical decisions.
+> CLEAR is for education only. It cannot diagnose or rule out disease. See the [phone study and model limitations](ml/README.md#phone-study).
 
 ## Run it
 
