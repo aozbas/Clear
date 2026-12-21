@@ -113,7 +113,7 @@ The [code license](../LICENSE) grants no rights to the datasets or model files. 
 
 **[DermLIP](https://huggingface.co/redlessone/DermLIP_ViT-B-16)** by Yan et al. supplied the teacher targets. The [maintainer](https://huggingface.co/redlessone/DermLIP_ViT-B-16/discussions/2) specifies CC BY-NC 4.0 for the weights. The access page also lists CC BY-NC-ND 4.0. Confirm the applicable terms before further use.
 
-**[CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html)** by Radford et al. supplied the photo filter backbone. The timm weight card lists Apache 2.0. [OpenCLIP](https://github.com/mlfoundations/open_clip/blob/main/LICENSE) provides the MIT-licensed implementation.
+**[CLIP ViT-B/32](https://proceedings.mlr.press/v139/radford21a.html)** by Radford et al. supplies the photo filter’s image encoder. The [timm model card](https://huggingface.co/timm/vit_base_patch32_clip_224.openai) lists [Apache 2.0](../licenses/Apache-2.0.txt) for the weights. The [CLIP and OpenCLIP notices](../licenses/CLIP-NOTICE.txt) describe Clear’s changes and include both MIT notices for the code.
 
 **[EfficientNet-B0](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.efficientnet_b0.html)** started from Torchvision’s ImageNet-1K V1 weights. [Pretrained weights](https://docs.pytorch.org/vision/stable/models.html) can have separate terms. The [MedSigLIP](https://developers.google.com/health-ai-developer-foundations/terms) comparison used separate research terms.
 
