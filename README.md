@@ -13,10 +13,10 @@
 
 <picture>
   <source media="(max-width: 600px)" srcset="docs/media/walkthrough-mobile.png">
-  <img src="docs/media/walkthrough.png" width="100%" alt="Four iPhone views showing the camera guide, the result sheet over a sample, all six ranked scores and the History list">
+  <img src="docs/media/walkthrough.png" width="100%" alt="Four iPhone mockups showing Scan, a fictional 97% Nevus result, six ranked scores and the same entry in History">
 </picture>
 
-<sub>Interface mockups with synthetic images and fictional scores. No patient photos or actual predictions.</sub>
+<sub>These mockups use synthetic images and fictional scores. The 97% Nevus example illustrates the interface. It does not measure accuracy or medical risk.</sub>
 
 </div>
 
@@ -34,7 +34,7 @@ Download the ZIP above and extract the entire `Clear` folder. It includes both t
 | [Linux x86-64, glibc 2.28 or later](mobile/README.md#run-on-linux) | `Start-Clear.desktop` |
 
 1. Connect the computer and iPhone to the same trusted Wi-Fi, or connect the computer to the iPhone’s Personal Hotspot. On Windows, set the trusted network to **Private**.
-2. Open the launcher. First launch needs internet access to install Python, Node.js and the app packages. The launcher checks both [model hashes](ml/model.json) before starting.
+2. Open the launcher and keep internet access on for the Expo sign-in check. First launch also installs any missing tools and packages. The launcher checks both [model hashes](ml/model.json) before starting.
 3. Sign in with the same [free Expo account](https://expo.dev/signup) on the computer and in [Expo Go](https://expo.dev/go) on the iPhone (SDK 58). Scan the QR code with Camera and allow local network access.
 
 Use **only non-sensitive samples**. Taking or selecting a photo automatically sends a JPEG to your computer over unencrypted HTTP. To stop Clear, close both Clear windows on Windows or press **Control+C** in Terminal on macOS or Linux.

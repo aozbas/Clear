@@ -25,7 +25,7 @@ Complete Expo sign-in in a browser on the same PC. The launcher passes the API a
 
 ## Run on Windows
 
-Extract the [Clear release](../README.md#clear) and double-click `Start-Clear.cmd`. The launcher reuses a compatible 64-bit Python 3.13 and Node.js with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\Clear\tools`. Backend packages live in `%LOCALAPPDATA%\Clear\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both Clear windows to stop.
+Extract the [Clear release](../README.md#clear) and double-click `Start-Clear.cmd`. The launcher reuses standard x64 CPython 3.13 and a compatible Node.js installation with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\Clear\tools`. Backend packages live in `%LOCALAPPDATA%\Clear\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both Clear windows to stop.
 
 ## Open Clear on your iPhone
 
@@ -47,7 +47,7 @@ Use separate extractions if you switch operating systems. Each system needs its 
 
 On macOS or Linux, open Terminal in the extracted `Clear` folder. Run `bash ./start-clear.sh --setup-only` to install dependencies and check your network and both models. Run it again without the flag to launch. To install packages before joining the phone’s network, use `--install-only` instead.
 
-For manual startup in two Windows terminals, install [Python 3.13](https://www.python.org/downloads/windows/) (64-bit) and [Node.js 22](https://nodejs.org/en/download) (22.13 or later) with npm. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
+For manual startup in two Windows terminals, install [Python 3.13](https://www.python.org/downloads/windows/) (standard x64 build) and [Node.js 22](https://nodejs.org/en/download) (22.13 or later) with npm. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
 
 Connect both devices to a trusted network marked **Private** on Windows. Run `ipconfig` on the PC and find the IPv4 address of the Wi-Fi or Ethernet adapter that reaches your phone. Replace `192.168.1.42` below with that address in both windows.
 

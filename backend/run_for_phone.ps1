@@ -25,18 +25,10 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $checker = Join-Path $PSScriptRoot "check_ready.py"
 $dependencies = Join-Path $projectRoot "scripts\phone_dependencies.py"
 . (Join-Path $projectRoot "scripts\phone_services.ps1")
+. (Join-Path $projectRoot "scripts\phone_tools.ps1")
 $runtimeRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Clear\phone-backend-venv"
 $runtimePython = Join-Path $runtimeRoot "Scripts\python.exe"
 if ($ValidateOnly) { $NoInstall = $true }
-
-function Test-BackendEnvironment {
-    if (-not (Test-Path -LiteralPath $runtimePython -PathType Leaf)) { return $false }
-    # A previous setup may have stopped before pip was installed or lost its base Python.
-    try {
-        & $runtimePython -I -B -c "import pip, sys; sys.exit(sys.version_info[:2] != (3, 13) or sys.maxsize < 2**32)" 2>$null
-        return $LASTEXITCODE -eq 0
-    } catch { return $false }
-}
 
 # The address must be a private IPv4 address that belongs to this computer.
 $address = $null
@@ -62,8 +54,9 @@ if (-not $private) {
 }
 
 $systemPython = Get-Command $PythonCommand -ErrorAction Stop
-& $systemPython.Source -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 13) else 1)"
-if ($LASTEXITCODE -ne 0) { throw "PythonCommand must resolve to Python 3.13." }
+if (-not (Test-PhonePython $systemPython.Source)) {
+    throw "PythonCommand must resolve to standard CPython 3.13 for Windows x64 with venv and ensurepip."
+}
 
 $previousHosts = $env:ALLOWED_HOSTS
 $previousOrigins = $env:CORS_ORIGINS
@@ -71,13 +64,15 @@ Push-Location -LiteralPath $projectRoot
 try {
     Set-PhoneNetworkEnvironment $LanIp
 
-    if (-not $NoInstall -and -not (Test-BackendEnvironment)) {
+    if (-not (Test-PhonePython $runtimePython -Runtime)) {
+        if ($NoInstall) { throw "The backend runtime is missing or incompatible. Run normal setup." }
         Write-Host "Setting up Clear's Python environment..."
         New-Item -ItemType Directory -Path (Split-Path -Parent $runtimeRoot) -Force | Out-Null
         & $systemPython.Source -m venv $runtimeRoot
-        if ($LASTEXITCODE -ne 0) { throw "The backend runtime could not be created." }
+        if ($LASTEXITCODE -ne 0 -or -not (Test-PhonePython $runtimePython -Runtime)) {
+            throw "The backend runtime could not be created."
+        }
     }
-    if (-not (Test-Path -LiteralPath $runtimePython)) { throw "The backend runtime is missing. Run normal setup." }
     if (-not $NoInstall) {
         & $runtimePython -m pip install --disable-pip-version-check -r (Join-Path $PSScriptRoot "requirements.txt")
         if ($LASTEXITCODE -ne 0) { throw "The API libraries could not be installed." }
