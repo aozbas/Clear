@@ -1,5 +1,81 @@
 import { Directory, File } from 'expo-file-system';
-import { sweepCachedPhotos } from '@/lib/image';
+import { ImageManipulator, type ImageManipulatorContext } from 'expo-image-manipulator';
+import { makePreview, prepareForUpload, sweepCachedPhotos } from '@/lib/image';
+
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: jest.fn() },
+  SaveFormat: { JPEG: 'jpeg' },
+}));
+
+function mockDecoder(width: number, height: number) {
+  const saved = { uri: 'file:///cache/copy.jpg', width, height };
+  const rendered = { saveAsync: jest.fn(), release: jest.fn() };
+  const context = {
+    renderAsync: jest.fn().mockResolvedValue(rendered),
+    release: jest.fn(),
+  };
+  rendered.saveAsync.mockImplementation(async () => {
+    await Promise.resolve();
+    expect(rendered.release).not.toHaveBeenCalled();
+    expect(context.release).not.toHaveBeenCalled();
+    return saved;
+  });
+  jest
+    .mocked(ImageManipulator.manipulate)
+    .mockReturnValueOnce(context as unknown as ImageManipulatorContext);
+  return { saved, rendered, context };
+}
+
+test.each([
+  [1280, 960],
+  [960, 1280],
+  [320, 240],
+])('upload uses the decoder’s oriented dimensions (%i × %i)', async (width, height) => {
+  const { saved, rendered, context } = mockDecoder(width, height);
+  const original = 'file:///cache/original.heic';
+
+  await expect(prepareForUpload(original)).resolves.toEqual(saved);
+
+  expect(ImageManipulator.manipulate).toHaveBeenLastCalledWith(original, {
+    maxWidth: 1280,
+    maxHeight: 1280,
+  });
+  expect(rendered.saveAsync).toHaveBeenCalledWith({ format: 'jpeg', compress: 0.9 });
+  expect(rendered.release).toHaveBeenCalledTimes(1);
+  expect(context.release).toHaveBeenCalledTimes(1);
+});
+
+test('a portrait preview limits width while preserving its taller height', async () => {
+  const { saved, rendered, context } = mockDecoder(512, 683);
+  const upload = 'file:///cache/upload.jpg';
+
+  await expect(makePreview(upload)).resolves.toEqual(saved);
+
+  expect(ImageManipulator.manipulate).toHaveBeenLastCalledWith(upload, { maxWidth: 512 });
+  expect(rendered.saveAsync).toHaveBeenCalledWith({ format: 'jpeg', compress: 0.72 });
+  expect(rendered.release).toHaveBeenCalledTimes(1);
+  expect(context.release).toHaveBeenCalledTimes(1);
+});
+
+test('a failed decode releases the context without saving', async () => {
+  const { rendered, context } = mockDecoder(0, 0);
+  context.renderAsync.mockRejectedValueOnce(new Error('decode failed'));
+
+  await expect(prepareForUpload('file:///cache/photo.heic')).rejects.toThrow('decode failed');
+
+  expect(rendered.saveAsync).not.toHaveBeenCalled();
+  expect(context.release).toHaveBeenCalledTimes(1);
+});
+
+test('a failed save releases both native objects', async () => {
+  const { rendered, context } = mockDecoder(512, 341);
+  rendered.saveAsync.mockRejectedValueOnce(new Error('disk full'));
+
+  await expect(makePreview('file:///cache/upload.jpg')).rejects.toThrow('disk full');
+
+  expect(rendered.release).toHaveBeenCalledTimes(1);
+  expect(context.release).toHaveBeenCalledTimes(1);
+});
 
 // The in-memory cache records which files the cleanup routine deletes.
 jest.mock('expo-file-system', () => {

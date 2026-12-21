@@ -11,7 +11,7 @@ export type Photo = { uri: string; width: number; height: number };
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'failed';
 
 type Chosen =
-  | { kind: 'chosen'; uri: string; width: number; height: number }
+  | { kind: 'chosen'; uri: string }
   | { kind: 'canceled' }
   | { kind: 'blocked'; message: string; canOpenSettings: boolean };
 
@@ -21,11 +21,15 @@ async function chooseFromLibrary(): Promise<Chosen> {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       allowsMultipleSelection: false,
+      // Let the iOS picker copy the file directly. The bounded decoder handles conversion.
+      allowsEditing: false,
+      preferredAssetRepresentationMode:
+        ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
       quality: 1,
     });
     const asset = result.canceled ? null : result.assets?.[0];
     if (!asset) return { kind: 'canceled' };
-    return { kind: 'chosen', uri: asset.uri, width: asset.width, height: asset.height };
+    return { kind: 'chosen', uri: asset.uri };
   } catch {
     return {
       kind: 'blocked',
@@ -161,7 +165,7 @@ export function useScan() {
         setSaveStatus('idle');
         dispatch({ type: 'started', imageUri: chosen.uri });
 
-        const photo = await prepareForUpload(chosen.uri, chosen.width, chosen.height);
+        const photo = await prepareForUpload(chosen.uri);
         preparedUri = photo.uri;
         if (stale()) return;
 
@@ -188,7 +192,7 @@ export function useScan() {
         // copy's last use, so that copy goes at once; the preview goes as soon as History has it.
         let preview: { uri: string } | null = null;
         try {
-          preview = await makePreview(photo.uri, photo.width);
+          preview = await makePreview(photo.uri);
         } catch {
           preview = null;
         }
@@ -249,7 +253,7 @@ export function useScan() {
         deleteCachedFile(photo.uri);
         return Promise.resolve();
       }
-      return scanWith(async () => ({ kind: 'chosen' as const, ...photo }));
+      return scanWith(async () => ({ kind: 'chosen' as const, uri: photo.uri }));
     },
     [scanWith],
   );

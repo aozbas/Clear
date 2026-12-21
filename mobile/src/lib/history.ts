@@ -55,6 +55,7 @@ export type HistoryStorage = {
 export type History = {
   /** Changes as soon as Delete All is requested. Earlier scans cannot queue a new save. */
   readonly generation: number;
+  subscribeToClear(listener: () => void): () => void;
   list(): Promise<HistoryEntry[]>;
   get(id: string): Promise<HistoryEntry | null>;
   save(input: SaveInput): Promise<HistoryEntry>;
@@ -131,9 +132,14 @@ export function createHistory(storage: HistoryStorage, options: Options = {}): H
   }
 
   let generation = 0;
+  const clearListeners = new Set<() => void>();
   return {
     get generation() {
       return generation;
+    },
+    subscribeToClear(listener) {
+      clearListeners.add(listener);
+      return () => clearListeners.delete(listener);
     },
     async list() {
       await queue;
@@ -182,10 +188,13 @@ export function createHistory(storage: HistoryStorage, options: Options = {}): H
 
     clear() {
       generation += 1;
-      return enqueue(async () => {
+      const clearing = enqueue(async () => {
         await storage.clearIndex();
         await storage.clearImages();
       });
+      // Hide old previews immediately. Any read a listener starts waits for the deletion.
+      for (const listener of clearListeners) listener();
+      return clearing;
     },
 
     tidy() {

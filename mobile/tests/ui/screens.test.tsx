@@ -23,7 +23,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo, Alert, AppState } from 'react-native';
 import { SCORES, type createMemoryHistory } from './fixtures';
 
 const { refocusScreens } = jest.requireMock('expo-router') as { refocusScreens: () => void };
@@ -69,6 +69,12 @@ function saveResult(label = 'nevus', score = 0.9, classScores: unknown = SCORES)
   });
 }
 
+function delayNextList() {
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof history.list>>>();
+  jest.spyOn(history, 'list').mockReturnValueOnce(pending.promise);
+  return pending;
+}
+
 beforeEach(async () => {
   welcomeSession.accepted = false;
   jest.clearAllMocks();
@@ -79,6 +85,7 @@ beforeEach(async () => {
 
 describe('History tab', () => {
   test('opens saved results as links and exposes a Delete accessibility action', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await saveResult('nevus', 0.9);
     await render(<HistoryScreen />);
 
@@ -87,6 +94,13 @@ describe('History tab', () => {
     expect(result).toHaveProp('accessibilityActions', [{ name: 'delete', label: 'Delete result' }]);
     await fireEvent(result, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
 
+    const [title, , buttons] = alert.mock.calls[0];
+    expect(title).toBe('Delete this result?');
+    expect(buttons?.map((button) => button.style)).toEqual(['cancel', 'destructive']);
+    expect((await history.list()).length).toBe(1);
+    await act(async () => {
+      await buttons?.[1].onPress?.();
+    });
     expect(await screen.findByRole('header', { name: 'No Saved Results' })).toBeOnTheScreen();
     expect(screen.queryByRole('link', { name: /^Nevus, 90% model score,/ })).toBeNull();
   });
@@ -122,8 +136,22 @@ describe('History tab', () => {
     expect(rows[1]).toHaveAccessibleName(/^Melanoma, 50% model score/);
   });
 
-  test('the Delete menu removes one result and its image', async () => {
+  test('missing previews are identified on the History link and its selection checkbox', async () => {
+    const saved = await saveResult();
+    await render(<HistoryScreen />);
+    const thumbnail = await screen.findByTestId(saved.imageUri);
+    await fireEvent(thumbnail, 'error');
+    const description = /^Nevus, 90% model score,.*Preview unavailable/;
+    expect(screen.getByRole('link', { name: description })).toBeOnTheScreen();
+    expect(screen.queryByTestId(saved.imageUri)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Select' }));
+    expect(screen.getByRole('checkbox', { name: description })).toBeOnTheScreen();
+    expect((await history.list()).length).toBe(1);
+  });
+
+  test('the Delete menu removes one result and its image only after confirmation', async () => {
     const user = userEvent.setup();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await saveResult('melanoma', 0.5, null);
     await saveResult('nevus', 0.9);
     await render(<HistoryScreen />);
@@ -131,6 +159,16 @@ describe('History tab', () => {
 
     await user.press(screen.getAllByRole('button', { name: 'Menu: Delete' })[0]);
 
+    expect(alert.mock.calls[0][0]).toBe('Delete this result?');
+    await act(async () => {
+      alert.mock.calls[0][2]?.[0].onPress?.();
+    });
+    expect((await history.list()).length).toBe(2);
+    expect(historyState.images.size).toBe(2);
+    await user.press(screen.getAllByRole('button', { name: 'Menu: Delete' })[0]);
+    await act(async () => {
+      await alert.mock.calls[1][2]?.[1].onPress?.();
+    });
     await waitFor(() =>
       expect(screen.getAllByRole('link', { name: /model score/ })).toHaveLength(1),
     );
@@ -272,6 +310,49 @@ describe('History tab', () => {
     expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeOnTheScreen();
   });
 
+  test('Delete All hides selected rows before the next read and ignores an earlier one', async () => {
+    const saved = await saveResult();
+    await render(<HistoryScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Select' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Select All' }));
+    expect(screen.getByRole('checkbox', { checked: true })).toBeOnTheScreen();
+
+    const old = delayNextList();
+    await act(async () => refocusScreens());
+    const fresh = delayNextList();
+    await act(async () => history.clear());
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Delete|Done/ })).toBeNull();
+    expect(screen.getByRole('header', { name: 'History' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Loading History')).toBeOnTheScreen();
+    await act(async () => fresh.resolve([]));
+    await act(async () => old.resolve([saved]));
+    expect(screen.getByText('No Saved Results')).toBeOnTheScreen();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  test('a read from a previous visit cannot replace a failed refresh', async () => {
+    const saved = await saveResult();
+    const old = delayNextList();
+    await render(<HistoryScreen />);
+    jest.spyOn(history, 'list').mockRejectedValueOnce(new Error('unreadable'));
+    await act(async () => refocusScreens());
+    await act(async () => old.resolve([saved]));
+    expect(screen.getByText('Could Not Load History')).toBeOnTheScreen();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  test('a late error cannot replace a newer read during the same visit', async () => {
+    const subscription = jest.spyOn(AppState, 'addEventListener');
+    const old = delayNextList();
+    await render(<HistoryScreen />);
+    const onChange = subscription.mock.calls.find(([event]) => event === 'change')![1];
+    await act(async () => onChange('active'));
+    expect(screen.getByText('No Saved Results')).toBeOnTheScreen();
+    await act(async () => old.reject(new Error('previous read failed')));
+    expect(screen.getByText('No Saved Results')).toBeOnTheScreen();
+  });
+
   test('reloads at every midnight while shown, so "Yesterday" moves on with the day', async () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 19, 23, 59) });
     try {
@@ -371,6 +452,30 @@ describe('a saved result', () => {
     expect(screen.queryByText('All categories')).not.toBeOnTheScreen();
   });
 
+  test('an unavailable preview leaves the saved score readable and removes the image label', async () => {
+    const saved = await saveResult();
+    await open(saved.id);
+    const image = await screen.findByRole('image', { name: 'The saved preview' });
+    await fireEvent(image, 'error');
+    expect(screen.getByText('Preview unavailable')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('The saved preview')).toBeNull();
+    expect(screen.getByText('90% model score')).toBeOnTheScreen();
+    expect(screen.getByText('All categories')).toBeOnTheScreen();
+  });
+
+  test('a saved near-limit score is read in words in History and its detail', async () => {
+    const saved = await saveResult('nevus', 0.999, null);
+    const list = await render(<HistoryScreen />);
+    expect(
+      await screen.findByRole('link', { name: /more than 99 percent model score/ }),
+    ).toBeOnTheScreen();
+    await list.unmount();
+    await open(saved.id);
+    expect(await screen.findByText('>99% model score')).toHaveAccessibleName(
+      'more than 99 percent model score',
+    );
+  });
+
   test('older results stay readable without claiming a real model produced them', async () => {
     const saved = await saveResult();
     const [old] = JSON.parse(historyState.index!);
@@ -435,6 +540,42 @@ describe('a saved result', () => {
     expect(await screen.findByText('This result is gone')).toBeOnTheScreen();
     expect(screen.getByRole('header', { name: 'Result' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Nevus' })).toBeNull();
+  });
+
+  test('Delete All removes an open preview and score before the replacement read finishes', async () => {
+    const saved = await saveResult();
+    await open(saved.id);
+    expect(await screen.findByLabelText('The saved preview')).toBeOnTheScreen();
+    const read = Promise.withResolvers<null>();
+    jest.spyOn(history, 'get').mockReturnValueOnce(read.promise);
+    await act(async () => history.clear());
+    expect(screen.queryByLabelText('The saved preview')).toBeNull();
+    expect(screen.queryByText('90% model score')).toBeNull();
+    expect(screen.getByLabelText('Loading saved result')).toBeOnTheScreen();
+    await act(async () => read.resolve(null));
+    expect(screen.getByText('This result is gone')).toBeOnTheScreen();
+  });
+
+  test('a partial delete hides the result and can retry just its remaining preview', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const saved = await saveResult();
+    const file = saved.id + '.jpg';
+    historyState.stuck.add(file);
+    await open(saved.id);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete this result' }));
+    await act(async () => {
+      await alert.mock.calls[0][2]?.[1].onPress?.();
+    });
+    expect(await screen.findByText('This result is gone')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('The saved preview')).toBeNull();
+    expect(historyState.images.has(file)).toBe(true);
+    expect(alert.mock.calls[1][1]).toMatch(/previews in About/);
+    historyState.stuck.clear();
+    await act(async () => {
+      await alert.mock.calls[1][2]?.[1].onPress?.();
+    });
+    expect(historyState.images.has(file)).toBe(false);
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   test('a Delete that finishes after the page has closed does not move anyone', async () => {
@@ -593,6 +734,28 @@ describe('About tab', () => {
     ).toBeOnTheScreen();
   });
 
+  test('Delete All cannot run twice while storage is clearing', async () => {
+    let finish!: () => void;
+    jest.spyOn(history, 'clear').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await render(<AboutScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete All Saved Results' }));
+    await act(async () => {
+      alert.mock.calls[0][2]?.[1].onPress?.();
+    });
+    expect(screen.getByText('Deleting…')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Delete All Saved Results' })).toBeNull();
+    await act(async () => {
+      finish();
+    });
+    expect(await screen.findByRole('button', { name: 'Delete All Saved Results' })).toBeEnabled();
+  });
+
   test('Delete All still removes orphan previews with an empty index', async () => {
     historyState.images.add('orphan.jpg');
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -606,6 +769,30 @@ describe('About tab', () => {
       alert.mock.calls[0][2]?.[1].onPress?.();
     });
     expect(historyState.images.size).toBe(0);
+  });
+
+  test('a late count from before Delete All cannot replace the updated count', async () => {
+    const saved = await saveResult();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const old = delayNextList();
+    await render(<AboutScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete All Saved Results' }));
+    await act(async () => {
+      await alert.mock.calls[0][2]?.[1].onPress?.();
+    });
+    expect(await screen.findByText('0')).toBeOnTheScreen();
+    await act(async () => old.resolve([saved]));
+    expect(screen.getByText('0')).toBeOnTheScreen();
+  });
+
+  test('a late read error from a previous visit cannot replace the current count', async () => {
+    await saveResult();
+    const old = delayNextList();
+    await render(<AboutScreen />);
+    await act(async () => refocusScreens());
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+    await act(async () => old.reject(new Error('previous read failed')));
+    expect(screen.getByText('1')).toBeOnTheScreen();
   });
 
   test('if the saved list cannot be read, Delete All stays available to clear it', async () => {
@@ -804,12 +991,18 @@ describe('first launch notice', () => {
     await render(<WelcomeSheet />);
 
     expect(screen.getByRole('header', { name: 'Welcome to Clear' })).toBeOnTheScreen();
-    for (const title of ['Scan a Spot', 'Where Your Photo Goes', 'History on This Phone']) {
+    for (const title of ['Scan a Sample', 'Where Your Photo Goes', 'History on This Phone']) {
       // Each row is read by VoiceOver as one item: its title, then its line of text.
       expect(screen.getByLabelText(new RegExp(`^${title}\\. \\S`))).toBeOnTheScreen();
     }
     expect(screen.getByRole('header', { name: 'Not a medical device' })).toBeOnTheScreen();
     expect(screen.getByText(/cannot diagnose or rule out/)).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        /Take or choose a non-sensitive sample photo.*automatically sends a copy/,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText(/removes location data before sending/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/automatically saves model results/)).toBeOnTheScreen();
     expect(screen.getByLabelText(/connection is unencrypted/)).toBeOnTheScreen();
   });
@@ -817,7 +1010,7 @@ describe('first launch notice', () => {
   test('rows are single VoiceOver items, the notice comes before the button, and it scrolls', async () => {
     await render(<WelcomeSheet />);
 
-    expect(screen.getByLabelText(/^Scan a Spot\./)).toHaveProp('accessible', true);
+    expect(screen.getByLabelText(/^Scan a Sample\./)).toHaveProp('accessible', true);
     const tree = JSON.stringify(screen.toJSON());
     expect(tree.indexOf('Not a medical device')).toBeGreaterThan(tree.indexOf('Welcome to Clear'));
     expect(tree.indexOf('Acknowledge')).toBeGreaterThan(tree.indexOf('Not a medical device'));
@@ -843,19 +1036,17 @@ describe('first launch notice', () => {
   });
 
   test('it closes only after the acceptance is saved, and saves it once', async () => {
-    let finishSaving = () => {};
-    const setItem = jest
-      .spyOn(AsyncStorage, 'setItem')
-      .mockImplementationOnce(() => new Promise<void>((resolve) => (finishSaving = resolve)));
+    const pending = Promise.withResolvers<void>();
+    const setItem = jest.spyOn(AsyncStorage, 'setItem').mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
     await render(<WelcomeSheet />);
 
-    // Not awaited on its own: the press waits for the save, which is held back here.
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Acknowledge' }));
-    });
+    const button = screen.getByRole('button', { name: 'Acknowledge' });
+    await user.press(button);
+    expect(button).toBeDisabled();
     expect(router.back).not.toHaveBeenCalled();
 
-    await act(async () => finishSaving());
+    await act(async () => pending.resolve());
 
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
     expect(setItem).toHaveBeenCalledTimes(1);
@@ -863,15 +1054,20 @@ describe('first launch notice', () => {
   });
 
   test('a double tap closes it only once', async () => {
+    const pending = Promise.withResolvers<void>();
+    const setItem = jest.spyOn(AsyncStorage, 'setItem').mockReturnValueOnce(pending.promise);
+    const user = userEvent.setup();
     await render(<WelcomeSheet />);
     const button = screen.getByRole('button', { name: 'Acknowledge' });
 
     // Both taps land before the first save ends.
     await act(async () => {
-      fireEvent.press(button);
-      fireEvent.press(button);
+      await user.press(button);
+      await user.press(button);
     });
-
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(router.back).not.toHaveBeenCalled();
+    await act(async () => pending.resolve());
     await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
   });
 

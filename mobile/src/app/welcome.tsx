@@ -12,13 +12,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const FEATURES: { symbol: SymbolViewProps['name']; title: string; text: string }[] = [
   {
     symbol: 'camera.fill',
-    title: 'Scan a Spot',
-    text: 'Take a photo of a skin spot, or choose one from your library.',
+    title: 'Scan a Sample',
+    text: 'Take or choose a non-sensitive sample photo. Clear automatically sends a copy to your computer.',
   },
   {
-    symbol: 'lock.shield.fill',
+    symbol: 'desktopcomputer',
     title: 'Where Your Photo Goes',
-    text: `A copy without location data goes to ${apiHost()}. The Clear server does not save it or the result.${API_BASE_URL.startsWith('http:') ? ' This connection is unencrypted. Use only sample photos on a trusted network.' : ''}`,
+    text: `Clear removes location data before sending the copy to ${apiHost()}. The server does not save the photo or result.${API_BASE_URL.startsWith('http:') ? ' This connection is unencrypted. Use a trusted network.' : ''}`,
   },
   {
     symbol: 'clock.fill',
@@ -30,7 +30,7 @@ const FEATURES: { symbol: SymbolViewProps['name']; title: string; text: string }
 /** One row of the welcome page: a symbol on the left, a bold title and a line of text. */
 function FeatureRow({ symbol, title, text }: (typeof FEATURES)[number]) {
   return (
-    // Read as one item: "Scan a Spot. Take a photo…"
+    // VoiceOver reads the title and description together.
     <View style={styles.row} accessible accessibilityLabel={`${title}. ${text}`}>
       <View style={styles.symbolColumn}>
         <SymbolView

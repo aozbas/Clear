@@ -1,5 +1,6 @@
 import { GlassButton } from '@/components/glass-button';
 import { HistoryRow } from '@/components/history-row';
+import { confirmResultDeletion, showDeleteFailed } from '@/lib/history-alerts';
 import { history } from '@/lib/history-storage';
 import type { HistoryEntry } from '@/lib/history';
 import { layout, TAB_BAR_HEIGHT, text } from '@/theme/ui';
@@ -7,7 +8,7 @@ import { Host } from '@expo/ui';
 import { Button, ContentUnavailableView } from '@expo/ui/swift-ui';
 import * as Haptics from 'expo-haptics';
 import { Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -72,35 +73,34 @@ function Unavailable({
   );
 }
 
-/** Keep the same IDs for a retry, even if the index was updated before a file failed. */
-function showDeleteFailed(retry: () => void) {
-  Alert.alert(
-    'Could not delete',
-    'Some saved data may remain on this phone. You can also clear all results and previews in About.',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Try Again', onPress: retry },
-    ],
-  );
+export default function HistoryScreen() {
+  // Delete All invalidates the rows, selection and toolbar together, even on a hidden tab.
+  const generation = useSyncExternalStore(history.subscribeToClear, () => history.generation);
+  return <HistoryList key={generation} />;
 }
 
-export default function HistoryScreen() {
+function HistoryList() {
   const [loaded, setLoaded] = useState<Loaded>({ status: 'loading' });
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [deleteButtonHeight, setDeleteButtonHeight] = useState(DELETE_BUTTON_MIN_HEIGHT);
   const insets = useSafeAreaInsets();
+  const focused = useRef(false);
+  const latestRead = useRef(0);
 
   const load = useCallback(async () => {
+    if (!focused.current) return;
+    const read = ++latestRead.current;
     try {
       const entries = await history.list();
+      if (read !== latestRead.current) return;
       setLoaded({ status: 'ready', entries });
-      // Results deleted elsewhere (About > Delete All) leave the selection, and an empty list ends it.
+      // Remove deleted results from the selection. An empty list ends Select.
       const ids = new Set(entries.map((entry) => entry.id));
       setSelected((previous) => new Set([...previous].filter((id) => ids.has(id))));
       if (entries.length === 0) setSelecting(false);
     } catch {
-      setLoaded({ status: 'error' });
+      if (read === latestRead.current) setLoaded({ status: 'error' });
     }
   }, []);
 
@@ -108,6 +108,7 @@ export default function HistoryScreen() {
   // at midnight while it is shown, so short dates like "Yesterday" move on with the day.
   useFocusEffect(
     useCallback(() => {
+      focused.current = true;
       void load();
       let timer: ReturnType<typeof setTimeout>;
       const atNextMidnight = () => {
@@ -122,17 +123,17 @@ export default function HistoryScreen() {
         );
       };
       atNextMidnight();
-      return () => clearTimeout(timer);
+      const subscription = AppState.addEventListener('change', (state) => {
+        if (state === 'active') void load();
+      });
+      return () => {
+        focused.current = false;
+        latestRead.current += 1;
+        clearTimeout(timer);
+        subscription.remove();
+      };
     }, [load]),
   );
-
-  // Also reload when the app comes back, so short dates like "Yesterday" are right the next day.
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void load();
-    });
-    return () => subscription.remove();
-  }, [load]);
 
   async function remove(id: string) {
     await history
@@ -212,6 +213,7 @@ export default function HistoryScreen() {
   if (loaded.status === 'loading') {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <Stack.Screen options={{ title: 'History' }} />
         <ActivityIndicator
           accessible
           accessibilityRole="progressbar"
@@ -223,12 +225,15 @@ export default function HistoryScreen() {
 
   if (loaded.status === 'error') {
     return (
-      <Unavailable
-        title="Could Not Load History"
-        systemImage="exclamationmark.triangle"
-        description="Something went wrong reading the saved results on this phone."
-        action={{ label: 'Try Again', onPress: () => void load() }}
-      />
+      <>
+        <Stack.Screen options={{ title: 'History' }} />
+        <Unavailable
+          title="Could Not Load History"
+          systemImage="exclamationmark.triangle"
+          description="Something went wrong reading the saved results on this phone."
+          action={{ label: 'Try Again', onPress: () => void load() }}
+        />
+      </>
     );
   }
 
@@ -274,7 +279,7 @@ export default function HistoryScreen() {
           renderItem={({ item }) => (
             <HistoryRow
               entry={item}
-              onDelete={() => void remove(item.id)}
+              onDelete={() => confirmResultDeletion(() => remove(item.id))}
               selecting={selecting}
               selected={selected.has(item.id)}
               onToggle={() => toggle(item.id)}

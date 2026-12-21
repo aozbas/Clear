@@ -151,6 +151,12 @@ Write-Host "Expo LAN may listen on all network adapters. Use only synthetic or n
 if ($ValidateOnly) { Write-Host "Checking the setup without installing anything or starting services." }
 Write-Host ""
 
+# In offline mode Expo reports even a signed-in user as logged out.
+if (-not $ValidateOnly -and $null -ne $env:EXPO_OFFLINE -and $env:EXPO_OFFLINE -notin "0", "false") {
+    Stop-Launcher ("Expo Go needs an online account check. To start Clear, open PowerShell in this folder, " +
+        "run `$env:EXPO_OFFLINE = '0' and then run .\Start-Clear.cmd.")
+}
+
 # 1. This computer's Wi-Fi address.
 if ($LanIp) {
     if (-not (Test-PrivateIPv4 $LanIp)) { Stop-Launcher "LanIp must be a private IPv4 address such as 192.168.1.42." }

@@ -41,6 +41,14 @@ while (( $# )); do
     shift
 done
 
+# In offline mode Expo reports even a signed-in user as logged out.
+if [[ $mode == start ]]; then
+    case ${EXPO_OFFLINE-0} in
+        0|[Ff][Aa][Ll][Ss][Ee]) ;;
+        *) fail "Expo Go needs an online account check. In the Clear folder, run EXPO_OFFLINE=0 bash ./start-clear.sh to allow it for this launch." ;;
+    esac
+fi
+
 unset CDPATH
 if [[ $system == Linux ]]; then
     cd -- "$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"

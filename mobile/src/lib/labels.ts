@@ -1,4 +1,5 @@
 import { isModelCategory, type ModelCategory } from './prediction.ts';
+import type { AbstainedOutcome } from './scan-flow.ts';
 
 export const RESULT_LIMITS =
   'The model has missed melanomas in phone photos. No result can rule out disease. This is not a diagnosis. The score does not tell you the chance of disease. Talk to a healthcare professional about any skin concern.';
@@ -18,9 +19,11 @@ export function displayLabel(label: string | null | undefined): string {
   return isModelCategory(label) ? NAMES[label] : 'Unknown category';
 }
 
-/** The model score as a percentage of the model's own output, for example "82%". */
-export function formatScore(score: number | null | undefined): string {
+/** Reserve 0% and 100% for exact endpoints. Speak inequalities even when punctuation is muted. */
+export function formatScore(score: number | null | undefined, spoken = false): string {
   if (typeof score !== 'number' || !Number.isFinite(score)) return '--';
+  if (score > 0 && score < 0.01) return spoken ? 'less than 1 percent' : '<1%';
+  if (score >= 0.995 && score < 1) return spoken ? 'more than 99 percent' : '>99%';
   return `${Math.round(score * 100)}%`;
 }
 
@@ -46,9 +49,19 @@ export function formatListDate(iso: string, now: Date = new Date()): string {
   return date.toLocaleDateString(undefined, { day: 'numeric', month: 'numeric', year: '2-digit' });
 }
 
-/** Short titles for the situations where the model shows no category. */
-export const ABSTENTION_TITLES = {
-  classifier_uncertain: 'Too uncertain to classify',
-  poor_image_quality: 'Not enough visible detail',
-  unsupported_image: 'Photo type not evaluated',
-} as const;
+/** Only the validated outcome determines the explanation. Never display server-provided prose. */
+export const DECLINES = {
+  classifier_uncertain: {
+    title: 'Too uncertain to classify',
+    message: 'No category scored high enough to show. Try another sample photo.',
+  },
+  poor_image_quality: {
+    title: 'Not enough visible detail',
+    message: 'Choose a larger, sharper sample with one spot in the center.',
+  },
+  unsupported_image: {
+    title: 'Photo declined',
+    message:
+      'Clear couldn’t classify this photo. Try a different sample with one spot in the center.',
+  },
+} satisfies Record<AbstainedOutcome, { title: string; message: string }>;

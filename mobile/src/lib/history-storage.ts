@@ -7,7 +7,7 @@ const INDEX_KEY = 'clear.history.v1';
 
 /**
  * Previews are kept in the cache because iOS leaves the cache out of iCloud Backup. iOS may also
- * clear it when storage runs low: the result then stays in History with an empty square.
+ * clear it when storage runs low: the result then stays in History with a placeholder.
  */
 function folder(): Directory {
   return new Directory(Paths.cache, HISTORY_FOLDER);

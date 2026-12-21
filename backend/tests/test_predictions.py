@@ -286,6 +286,7 @@ class PublicApiTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["outcome"], "unsupported_image")
+        self.assertIn("could not classify this photo", response.json()["message"])
         self.assertIsNone(response.json()["label"])
         self.assertIsNone(response.json()["model_score"])
         self.assertTrue(response.json()["should_retry"])

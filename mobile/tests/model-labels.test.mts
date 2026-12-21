@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
-import { ABSTENTION_TITLES, displayLabel, formatListDate, formatScore } from '../src/lib/labels.ts';
+import { DECLINES, displayLabel, formatListDate, formatScore } from '../src/lib/labels.ts';
 import { MODEL_CATEGORY_LABELS } from '../src/lib/prediction.ts';
 
 describe('the app and the model agree', () => {
@@ -74,8 +74,19 @@ describe('display helpers', () => {
     assert.equal(formatScore(Number.NaN), '--');
   });
 
-  test('each way the model can decline to answer has a short title', () => {
-    assert.deepEqual(Object.keys(ABSTENTION_TITLES).sort(), [
+  test('rounding never turns a fractional score into zero or a perfect score', () => {
+    for (const value of [Number.MIN_VALUE, 0.003, 0.00999]) {
+      assert.equal(formatScore(value), '<1%');
+      assert.equal(formatScore(value, true), 'less than 1 percent');
+    }
+    assert.equal(formatScore(0.01), '1%');
+    assert.equal(formatScore(0.994), '99%');
+    assert.equal(formatScore(0.995), '>99%');
+    assert.equal(formatScore(0.999, true), 'more than 99 percent');
+  });
+
+  test('each way the model can decline to answer has a local explanation', () => {
+    assert.deepEqual(Object.keys(DECLINES).sort(), [
       'classifier_uncertain',
       'poor_image_quality',
       'unsupported_image',

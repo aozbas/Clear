@@ -13,6 +13,26 @@ function Assert-Failure([scriptblock]$Run, [string]$Pattern) {
 
 $originalDirectory = $PWD.Path
 $originalTelemetry = $env:EXPO_NO_TELEMETRY
+# Use an invalid LAN address to stop online runs before any network or tool lookup.
+$launcher = Join-Path $PSScriptRoot "start_clear.ps1"
+$originalOffline = $env:EXPO_OFFLINE
+try {
+    foreach ($value in "1", "TrUe", "invalid", "0", "FaLsE") {
+        $env:EXPO_OFFLINE = $value
+        $output = (& $launcher -LanIp "127.0.0.1" 6>&1) -join "`n"
+        $expected = if ($value -in "0", "false") { "LanIp must be" } else { "EXPO_OFFLINE = '0'" }
+        if ($LASTEXITCODE -ne 1 -or $output -notmatch $expected -or $env:EXPO_OFFLINE -cne $value) {
+            throw "Unexpected launch with EXPO_OFFLINE=$value. $output"
+        }
+    }
+    $env:EXPO_OFFLINE = "1"
+    $output = (& $launcher -ValidateOnly -LanIp "127.0.0.1" 6>&1) -join "`n"
+    if ($output -notmatch "LanIp must be") { throw "Offline mode blocked validation." }
+} finally {
+    if ($null -eq $originalOffline) { Remove-Item -LiteralPath Env:EXPO_OFFLINE -ErrorAction SilentlyContinue }
+    else { $env:EXPO_OFFLINE = $originalOffline }
+}
+
 & {
     function npm.cmd {
         if ($PWD.Path -ne $PSScriptRoot -or $args[0] -ne 'ci' -or

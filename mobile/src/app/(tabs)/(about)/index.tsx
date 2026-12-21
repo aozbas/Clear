@@ -7,15 +7,26 @@ import { useCallback, useState } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 
 export default function AboutScreen() {
-  const [count, setCount] = useState<number | null>(null);
-
-  const refresh = useCallback(() => {
-    history
-      .list()
-      .then((entries) => setCount(entries.length))
-      .catch(() => setCount(null));
-  }, []);
-  useFocusEffect(refresh);
+  const [count, setCount] = useState('Loading…');
+  const [deleting, setDeleting] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const generation = history.generation;
+      history
+        .list()
+        .then((entries) => String(entries.length))
+        .catch(() => 'Unknown')
+        .then((value) => {
+          if (active && generation === history.generation) setCount(value);
+        });
+      return () => {
+        active = false;
+        setCount('Loading…');
+      };
+    }, [refresh]),
+  );
 
   function confirmDeleteAll() {
     Alert.alert(
@@ -27,6 +38,8 @@ export default function AboutScreen() {
           text: 'Delete All',
           style: 'destructive',
           onPress: async () => {
+            setDeleting(true);
+            setCount('Loading…');
             try {
               await history.clear();
               AccessibilityInfo.announceForAccessibility('All saved results deleted.');
@@ -36,15 +49,14 @@ export default function AboutScreen() {
                 'Some results or previews may remain on this phone. Tap Delete All Saved Results to try again.',
               );
             } finally {
-              refresh();
+              setDeleting(false);
+              setRefresh((value) => value + 1);
             }
           },
         },
       ],
     );
   }
-
-  const savedText = count === null ? 'Unknown' : String(count);
 
   return (
     <Host style={{ flex: 1 }}>
@@ -81,15 +93,21 @@ export default function AboutScreen() {
           <Row modifiers={[accessibilityElement('combine')]}>
             <Text>Saved Results</Text>
             <Spacer flexible />
-            <Text textStyle={{ color: 'secondary' }}>{savedText}</Text>
+            <Text textStyle={{ color: 'secondary' }}>{deleting ? 'Deleting…' : count}</Text>
           </Row>
         </FieldGroup.Section>
 
         <FieldGroup.Section>
           {/* A previous deletion may have left previews even when the index is empty. */}
-          <ListItem onPress={confirmDeleteAll}>
-            <Text textStyle={{ color: 'red' }}>Delete All Saved Results</Text>
-          </ListItem>
+          {deleting ? (
+            <Row>
+              <Text textStyle={{ color: 'secondary' }}>Delete All Saved Results</Text>
+            </Row>
+          ) : (
+            <ListItem onPress={confirmDeleteAll}>
+              <Text textStyle={{ color: 'red' }}>Delete All Saved Results</Text>
+            </ListItem>
+          )}
         </FieldGroup.Section>
 
         <FieldGroup.Section>

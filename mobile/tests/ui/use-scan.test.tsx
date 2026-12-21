@@ -16,6 +16,7 @@ import {
 
 jest.mock('expo-image-picker', () => ({
   launchImageLibraryAsync: jest.fn(),
+  UIImagePickerPreferredAssetRepresentationMode: { Current: 'current' },
 }));
 jest.mock('@/lib/api', () => ({
   predictImage: jest.fn(),
@@ -169,11 +170,19 @@ describe('scanning a photo', () => {
     expect(deleted).not.toHaveBeenCalledWith('file:///cache/second.jpg');
   });
 
-  test('uploads the re-encoded copy, never the original, and can be cancelled', async () => {
+  test('requests the original file but uploads only the bounded JPEG', async () => {
     await runScan();
 
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowsEditing: false,
+        preferredAssetRepresentationMode: 'current',
+        quality: 1,
+      }),
+    );
     expect(predict).toHaveBeenCalledWith(PREPARED, expect.any(AbortSignal));
-    expect(prepare).toHaveBeenCalledWith(PICKED, 3000, 2000);
+    expect(prepare).toHaveBeenCalledWith(PICKED);
+    expect(preview).toHaveBeenCalledWith(PREPARED);
   });
 
   test('a photo from the built-in camera goes through the same steps, and is deleted after', async () => {
@@ -183,7 +192,7 @@ describe('scanning a photo', () => {
     });
 
     expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
-    expect(prepare).toHaveBeenCalledWith(PICKED, 3024, 4032);
+    expect(prepare).toHaveBeenCalledWith(PICKED);
     expect(result.current.state.kind).toBe('result');
     await act(async () => {
       result.current.reset();

@@ -1,5 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat, type ImageLoadOptions } from 'expo-image-manipulator';
 
 const UPLOAD_LONG_EDGE = 1280;
 const PREVIEW_WIDTH = 512;
@@ -22,14 +22,19 @@ type Rendered = { uri: string; width: number; height: number };
 
 async function renderJpeg(
   uri: string,
-  resize: { width?: number; height?: number } | null,
+  bounds: ImageLoadOptions,
   compress: number,
 ): Promise<Rendered> {
-  const context = ImageManipulator.manipulate(uri);
+  // Decode within bounds before allocating the bitmap. iOS accounts for EXIF orientation,
+  // preserves aspect ratio and leaves smaller images at their original resolution.
+  const context = ImageManipulator.manipulate(uri, bounds);
   try {
-    if (resize) context.resize(resize);
     const rendered = await context.renderAsync();
-    return await rendered.saveAsync({ format: SaveFormat.JPEG, compress });
+    try {
+      return await rendered.saveAsync({ format: SaveFormat.JPEG, compress });
+    } finally {
+      rendered.release();
+    }
   } finally {
     context.release();
   }
@@ -39,20 +44,13 @@ async function renderJpeg(
  * Re-encodes the chosen photo as a JPEG of reasonable size. That also converts HEIC photos, keeps
  * the upload small, and drops the photo's hidden metadata such as its location.
  */
-export function prepareForUpload(uri: string, width: number, height: number): Promise<Rendered> {
-  const longEdge = Math.max(width, height);
-  const resize =
-    longEdge > UPLOAD_LONG_EDGE
-      ? width >= height
-        ? { width: UPLOAD_LONG_EDGE }
-        : { height: UPLOAD_LONG_EDGE }
-      : null;
-  return renderJpeg(uri, resize, 0.9);
+export function prepareForUpload(uri: string): Promise<Rendered> {
+  return renderJpeg(uri, { maxWidth: UPLOAD_LONG_EDGE, maxHeight: UPLOAD_LONG_EDGE }, 0.9);
 }
 
 /** A small, compressed copy for showing on screen and for History. */
-export function makePreview(uri: string, width: number): Promise<Rendered> {
-  return renderJpeg(uri, width > PREVIEW_WIDTH ? { width: PREVIEW_WIDTH } : null, 0.72);
+export function makePreview(uri: string): Promise<Rendered> {
+  return renderJpeg(uri, { maxWidth: PREVIEW_WIDTH }, 0.72);
 }
 
 /**
