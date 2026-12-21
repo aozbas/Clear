@@ -42,16 +42,21 @@ foreach ($abi in "cp313-win_amd64", "cp313t-win_amd64", "cp313-win_arm64", "cp31
     }
     function Invoke-TestPythonList {
         if (($args -join " ") -cne "-0p") { throw "Only list installed interpreters." }
-        $script:LASTEXITCODE = 0
-        $listing
+        # Older launchers write a heading to stderr even when the list succeeds.
+        $stub = "import sys; print('Installed Pythons:', file=sys.stderr); print(*sys.argv[1:], sep='\n'); sys.exit($listExit)"
+        & $testPython -I -B -c $stub @listing
     }
+    $listExit = 0
     $listing = @(" -V:3.14 *        $testPython", " -V:3.13     relative\python.exe")
     if (Find-PhonePython) { throw "Accepted an unrelated version or relative path." }
     foreach ($tag in "-V:3.13[-64] *", "-V:3.13", "-3.13-64") {
-        $listing = " $tag      $testPython"
+        $listing = @(" $tag      $testPython")
         if ((Find-PhonePython) -ne $testPython) { throw "Missed installed Python for $tag." }
     }
     if (Find-PhonePython "C:\Missing\python.exe") { throw "Ignored an explicit -PythonCommand." }
+    $listExit = 1
+    if (Find-PhonePython) { throw "Accepted output from a failed launcher." }
+    if ($ErrorActionPreference -ne "Stop") { throw "Changed the caller's error handling." }
 }
 
 $root = "C:\Offline Tools"

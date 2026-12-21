@@ -64,7 +64,13 @@ function Find-PhonePython([string]$Command = "python") {
     # -0p. A launch command such as py -3.13 could install a missing runtime.
     $launcher = Get-Command py.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $launcher) { return $null }
-    try { $versions = @(& $launcher.Source -0p 2>$null) } catch { return $null }
+    # Windows PowerShell 5.1 can turn a harmless stderr heading into a terminating error.
+    $previous = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $versions = @(& $launcher.Source -0p 2>$null)
+    } catch { return $null }
+    finally { $ErrorActionPreference = $previous }
     if ($LASTEXITCODE -ne 0) { return $null }
     foreach ($line in $versions) {
         if ($line -match '^\s*-(?:V:)?3\.13(?:-64|\[-64\])?\s+\*?\s*([a-z]:\\.+\\python\.exe)\s*$') {
