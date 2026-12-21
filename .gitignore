@@ -10,7 +10,7 @@ __pycache__/
 .env.*
 !.env.example
 
-# Data, model weights and run output live outside the repo (CLEAR_DATA_DIR)
+# Data, model weights and run output live outside the repo (Clear_DATA_DIR)
 *.pt
 *.pth
 *.ckpt

@@ -147,7 +147,7 @@ class PublicApiTests(unittest.IsolatedAsyncioTestCase):
                 "class_scores": NEVUS_CLASS_SCORES,
                 "should_retry": False,
                 "message": (
-                    "Experimental result only. The CLEAR backend does not save the image or result."
+                    "Experimental result only. The Clear backend does not save the image or result."
                 ),
                 "model_version": settings.model_version,
                 "mode": "model",

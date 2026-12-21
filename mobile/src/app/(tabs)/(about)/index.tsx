@@ -51,7 +51,7 @@ export default function AboutScreen() {
       <FieldGroup>
         <FieldGroup.Section>
           <Column alignment="center" spacing={6} style={{ paddingVertical: 12 }}>
-            <Text modifiers={[font({ textStyle: 'title', weight: 'bold' })]}>CLEAR</Text>
+            <Text modifiers={[font({ textStyle: 'title', weight: 'bold' })]}>Clear</Text>
             <Text
               modifiers={[font({ textStyle: 'headline' }), accessibilityAddTraits(['isHeader'])]}
             >
@@ -61,7 +61,7 @@ export default function AboutScreen() {
               textStyle={{ color: 'secondary', textAlign: 'center' }}
               modifiers={[font({ textStyle: 'subheadline' })]}
             >
-              CLEAR is an educational project about image classification. It cannot diagnose
+              Clear is an educational project about image classification. It cannot diagnose
               disease, and its results should never reassure or alarm anyone. For any skin concern,
               talk to a medical professional.
             </Text>

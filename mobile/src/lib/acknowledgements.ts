@@ -17,7 +17,7 @@ export const ACKNOWLEDGEMENTS: AcknowledgementGroup[] = [
         id: 'dermlip',
         name: 'DermLIP',
         credit: 'Siyuan Yan and colleagues, Monash University',
-        usedFor: 'The large dermatology model that CLEAR’s model learned from.',
+        usedFor: 'The large dermatology model that Clear’s model learned from.',
         license:
           'The maintainer specifies CC BY-NC 4.0. The access page also lists CC BY-NC-ND 4.0.',
       },

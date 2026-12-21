@@ -7,8 +7,8 @@ param(
     [switch]$ValidateOnly
 )
 
-# Start CLEAR with both trained models. The Expo window shows the QR code for the iPhone.
-# Double-click Start-CLEAR.cmd or run .\Start-CLEAR.cmd [-LanIp 192.168.1.42] [-ValidateOnly].
+# Start Clear with both trained models. The Expo window shows the QR code for the iPhone.
+# Double-click Start-Clear.cmd or run .\Start-Clear.cmd [-LanIp 192.168.1.42] [-ValidateOnly].
 # -ValidateOnly checks an existing setup without installing anything or starting services.
 # -Mock is for testing the app with scripted responses and no model libraries.
 
@@ -24,8 +24,8 @@ $dependencies = Join-Path $PSScriptRoot "phone_dependencies.py"
 . (Join-Path $PSScriptRoot "phone_expo.ps1")
 $envFile = Join-Path $mobileDir ".env"
 $envExample = Join-Path $mobileDir ".env.example"
-$runtimePython = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "CLEAR\phone-backend-venv\Scripts\python.exe"
-$recordDir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "CLEAR"
+$runtimePython = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Clear\phone-backend-venv\Scripts\python.exe"
+$recordDir = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Clear"
 $backendRecord = Join-Path $recordDir "backend-session.json"
 $expoRecord = Join-Path $recordDir "expo-session.json"
 $backendPort = 8000
@@ -139,11 +139,11 @@ function Update-EnvFile([string]$Path, [string]$ExamplePath, [string]$Url, [bool
 }
 
 Write-Host ""
-Write-Host "CLEAR" -ForegroundColor Cyan
+Write-Host "Clear" -ForegroundColor Cyan
 if ($Mock) {
     Write-Host "TEST MODE. Responses are simulated. No model runs and no results are saved." -ForegroundColor Yellow
 } else {
-    Write-Host "CLEAR uses two trained models on this computer. Both are included in CLEAR-1.0.0.zip."
+    Write-Host "Clear uses two trained models on this computer. Both are included in Clear-1.0.0.zip."
 }
 if (-not $ValidateOnly) { Write-Host "First setup needs internet access to install missing tools and packages." }
 Write-Host "Use a trusted private Wi-Fi or Ethernet network. VPN and Tailscale addresses are unsupported."
@@ -164,7 +164,7 @@ if ($LanIp) {
     if ($best.Count -gt 1) {
         $list = ($best | ForEach-Object { "    $($_.IPAddress) ($($_.Alias))" }) -join "`n"
         Stop-Launcher ("This computer has more than one network connection:`n$list`n" +
-            "Choose the connection the iPhone uses. For example, run .\Start-CLEAR.cmd -LanIp $($best[0].IPAddress)")
+            "Choose the connection the iPhone uses. For example, run .\Start-Clear.cmd -LanIp $($best[0].IPAddress)")
     }
     $LanIp = $candidates[0].IPAddress
 }
@@ -209,10 +209,10 @@ try {
 if ($backendRunning) { Write-Step "Backend: verified running session" }
 if ($expoRunning) { Write-Step "Expo: verified running session" }
 if (-not $expoInstalled -and $expoRunning) {
-    Stop-Launcher "App packages changed. Close the 'CLEAR Expo' window before reinstalling them."
+    Stop-Launcher "App packages changed. Close the 'Clear Expo' window before reinstalling them."
 }
 if ($ValidateOnly -and -not $expoInstalled) {
-    Stop-Launcher "App packages need installation before validation. Run Start-CLEAR.cmd without -ValidateOnly."
+    Stop-Launcher "App packages need installation before validation. Run Start-Clear.cmd without -ValidateOnly."
 }
 if ($ValidateOnly -and -not $runtimeReady) {
     Stop-Launcher "Backend dependencies or settings could not be verified. Check backend/.env and installed packages."
@@ -296,11 +296,11 @@ try {
             try {
                 foreach ($name in $expoEnvironment.Keys) { Set-ProcessVariable $name $expoEnvironment[$name] }
                 $expoWindow = Start-PhoneWindow $startup $mobileDir `
-                    '$Host.UI.RawUI.WindowTitle = ''CLEAR Expo''; npm.cmd start'
+                    '$Host.UI.RawUI.WindowTitle = ''Clear Expo''; npm.cmd start'
             } finally {
                 foreach ($name in $saved.Keys) { Set-ProcessVariable $name $saved[$name] }
             }
-            Write-Host -NoNewline "Waiting for Metro in the 'CLEAR Expo' window"
+            Write-Host -NoNewline "Waiting for Metro in the 'Clear Expo' window"
             Wait-PhoneService $expoWindow $expoPort $LanIp "Expo" $projectRoot $expoRecord $null 120
             Write-Host ""
         }
@@ -320,7 +320,7 @@ try {
 Write-Host "Next, on the iPhone:" -ForegroundColor Cyan
 Write-Host "  1. Join the same Wi-Fi as this computer ('$networkName')."
 Write-Host "  2. Open Expo Go and sign in to the same Expo account as this PC."
-Write-Host "  3. Scan the 'CLEAR Expo' QR code with Camera, or type this address in Safari:"
+Write-Host "  3. Scan the 'Clear Expo' QR code with Camera, or type this address in Safari:"
 Write-Host "     exp://${LanIp}:$expoPort" -ForegroundColor Green
 Write-Host "     Allow Expo Go to find devices on the local network if asked."
 Write-Host ""
@@ -328,7 +328,7 @@ Write-Host "If the app cannot connect:" -ForegroundColor Cyan
 Write-Host "  - In Safari on the iPhone, open $apiUrl/health. It should show ok."
 Write-Host "  - If Windows asked whether Node.js or Python may use the network, allow Private networks."
 Write-Host "  - If Expo Go says 'Request timed out', this Wi-Fi may keep its devices apart."
-Write-Host "    Turn on the iPhone's Personal Hotspot, close both CLEAR windows, connect this computer"
+Write-Host "    Turn on the iPhone's Personal Hotspot, close both Clear windows, connect this computer"
 Write-Host "    to the hotspot and start the launcher again. It finds the new address itself."
 Write-Host ""
-Write-Host "To stop, close the 'CLEAR backend' and 'CLEAR Expo' windows."
+Write-Host "To stop, close the 'Clear backend' and 'Clear Expo' windows."

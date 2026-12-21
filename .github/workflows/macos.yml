@@ -21,10 +21,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          path: CLEAR app
+          path: Clear app
 
       - name: Check both launcher paths with the system shell
-        working-directory: CLEAR app
+        working-directory: Clear app
         run: |
           sw_vers -productVersion
           uname -m
@@ -32,28 +32,28 @@ jobs:
           /bin/bash scripts/test_phone_launcher.sh
 
       - name: Test first launch and reuse without Expo sign-in or model files
-        working-directory: CLEAR app
+        working-directory: Clear app
         shell: /bin/bash -e {0}
         run: |
           export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-          ./Start-CLEAR.command --install-only
-          ./Start-CLEAR.command --install-only
+          ./Start-Clear.command --install-only
+          ./Start-Clear.command --install-only
           source scripts/macos_tools.sh
           clear_macos_tools "$HOME/.local/share/clear/tools" validate
           echo "${PATH%%:*}" >> "$GITHUB_PATH"
-          echo "CLEAR_ENV=$HOME/.local/share/clear/venv-$CLEAR_NODE_ARCH" >> "$GITHUB_ENV"
+          echo "Clear_ENV=$HOME/.local/share/clear/venv-$Clear_NODE_ARCH" >> "$GITHUB_ENV"
 
       - name: Verify native dependencies, network discovery and API tests
-        working-directory: CLEAR app
+        working-directory: Clear app
         run: |
-          python="$CLEAR_ENV/bin/python"
+          python="$Clear_ENV/bin/python"
           "$python" scripts/phone_dependencies.py --app "$(node -p process.arch)"
           "$python" scripts/phone_dependencies.py
           "$python" -m unittest scripts.test_phone_dependencies scripts.test_macos_network scripts.test_phone_services scripts.test_install_models
           "$python" -m unittest discover -s backend/tests
 
       - name: Check the iPhone app and export its iOS bundle
-        working-directory: CLEAR app/mobile
+        working-directory: Clear app/mobile
         run: |
           npm run typecheck
           npm run format:check

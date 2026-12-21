@@ -67,7 +67,7 @@ clear_macos_tools() {
     mode=$2
     os=$(SYSTEM_VERSION_COMPAT=0 sw_vers -productVersion 2>/dev/null || true)
     if [[ $(uname -s) != Darwin || ! $os =~ ^[0-9]+\. || ${os%%.*} -lt 14 ]]; then
-        echo "CLEAR requires macOS 14 or later." >&2
+        echo "Clear requires macOS 14 or later." >&2
         return 1
     fi
     cpu=$(uname -m) || return 1
@@ -126,6 +126,6 @@ clear_macos_tools() {
     fi
     [[ $python == /* ]] || python=$PWD/$python
     [[ $bin == /* ]] || bin=$PWD/$bin
-    export CLEAR_PYTHON="$python" CLEAR_NODE_ARCH="$arch"
+    export Clear_PYTHON="$python" Clear_NODE_ARCH="$arch"
     if [[ ${PATH%%:*} != "$bin" ]]; then export PATH="$bin:$PATH"; fi
 }

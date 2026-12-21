@@ -1,4 +1,4 @@
-"""Check the CLEAR LAN configuration and verify both model files without loading PyTorch."""
+"""Check the Clear LAN configuration and verify both model files without loading PyTorch."""
 
 from __future__ import annotations
 

@@ -34,7 +34,7 @@ _clear_linux_download() {
     elif command -v wget >/dev/null; then
         wget --https-only --no-hsts --timeout=30 --tries=3 --quiet -O "$2" "$1"
     else
-        echo "CLEAR needs curl or wget to download missing tools." >&2
+        echo "Clear needs curl or wget to download missing tools." >&2
         return 1
     fi
 }
@@ -110,7 +110,7 @@ clear_linux_tools() {
             return 1
         fi
     fi
-    CLEAR_PYTHON=$(realpath -ms -- "$python") || return 1
-    export CLEAR_PYTHON
+    Clear_PYTHON=$(realpath -ms -- "$python") || return 1
+    export Clear_PYTHON
     if [[ ${PATH%%:*} != "$bin" ]]; then export PATH="$bin:$PATH"; fi
 }

@@ -1,4 +1,4 @@
-"""Verify CLEAR's installed packages against the pinned versions without contacting a registry."""
+"""Verify Clear's installed packages against the pinned versions without contacting a registry."""
 
 import argparse
 import json
@@ -142,5 +142,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except (OSError, ImportError, ValueError, KeyError) as exc:
-        print(f"CLEAR dependency check failed. {exc}", file=sys.stderr)
+        print(f"Clear dependency check failed. {exc}", file=sys.stderr)
         sys.exit(1)

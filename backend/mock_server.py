@@ -1,4 +1,4 @@
-"""Run the CLEAR API with scripted predictions and no model weights.
+"""Run the Clear API with scripted predictions and no model weights.
 
 Uploads pass through the usual image checks. Each accepted upload advances the response
 sequence. The simulated scores are independent of the image content.
@@ -107,7 +107,7 @@ def main(argv: list[str] | None = None) -> None:
     from backend.app.routers import predictions
 
     app.dependency_overrides[predictions.get_predictor] = get_mock_predictor
-    print(f"CLEAR mock API at http://{args.host}:{args.port}. Press Ctrl+C to stop.")
+    print(f"Clear mock API at http://{args.host}:{args.port}. Press Ctrl+C to stop.")
     uvicorn.run(app, host=args.host, port=args.port, access_log=False, server_header=False)
 
 

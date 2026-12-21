@@ -1,16 +1,16 @@
-# CLEAR ML
+# Clear ML
 
 <p align="center"><b>CLIP screens the photo. EfficientNet-B0 scores six lesion categories.</b></p>
 
 The [backend](../backend/README.md) runs both models in PyTorch on the same [center crop resized to 224 × 224](preprocessing.py). If CLIP accepts the photo, EfficientNet-B0 can still [reject the input](decision.py) when its seventh output, “unsupported,” scores 0.50 or higher.
 
-For supported inputs, the six category scores sum to 1. By default, the API withholds the label and scores if the highest score falls below 0.60. Scores do not measure medical risk. Never use CLEAR to make medical decisions.
+For supported inputs, the six category scores sum to 1. By default, the API withholds the label and scores if the highest score falls below 0.60. Scores do not measure medical risk. Never use Clear to make medical decisions.
 
 ## Phone study
 
-**CLEAR missed all eight melanomas.** Five received a nevus or seborrheic keratosis label. Three received no answer.
+**Clear missed all eight melanomas.** Five received a nevus or seborrheic keratosis label. Three received no answer.
 
-The primary MCR-SL analysis used the lowest-numbered photo for each of 220 lesions from 59 people. The offline evaluation applied CLEAR’s photo filter and display rules to these clinical phone photos, then grouped the six labels for analysis.
+The primary MCR-SL analysis used the lowest-numbered photo for each of 220 lesions from 59 people. The offline evaluation applied Clear’s photo filter and display rules to these clinical phone photos, then grouped the six labels for analysis.
 
 All 51 lesions below belonged to the study’s “check” group. **In** counts predictions inside that group, including any of the four labels in the first column. **Out** counts predictions outside it, either nevus or seborrheic keratosis.
 
@@ -24,7 +24,7 @@ All 51 lesions below belonged to the study’s “check” group. **In** counts 
 
 A group match can include an incorrect category. Six-class accuracy on everyday phone photos remains unknown.
 
-A separate two-group DermLIP model matched 17 of the 51 cases and missed all eight melanomas. It failed the study criteria. CLEAR does not use it.
+A separate two-group DermLIP model matched 17 of the 51 cases and missed all eight melanomas. It failed the study criteria. Clear does not use it.
 
 ## What the data can tell us
 
@@ -88,7 +88,7 @@ The release copy of the photo filter omits build paths from its debug informatio
 
 Each fold ran for 30 epochs. The best validation epoch in each fold determined the length of the final run, using the median across all five folds. The [figures in the app](../mobile/src/lib/model-results.json) summarize the evaluation results. The training code, data splits and checkpoints needed to reproduce the studies are not included.
 
-The [CLEAR release](../README.md#clear) includes both models in `ml/models/`. The launchers check file sizes and SHA-256 hashes before startup. For a source checkout, [supply both models locally](../backend/README.md#run-the-models).
+The [Clear release](../README.md#clear) includes both models in `ml/models/`. The launchers check file sizes and SHA-256 hashes before startup. For a source checkout, [supply both models locally](../backend/README.md#run-the-models).
 
 ## Sources and terms
 
@@ -117,4 +117,4 @@ The [code license](../LICENSE) grants no rights to the datasets or model files. 
 
 **[EfficientNet-B0](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.efficientnet_b0.html)** started from Torchvision’s ImageNet-1K V1 weights. [Pretrained weights](https://docs.pytorch.org/vision/stable/models.html) can have separate terms. The [MedSigLIP](https://developers.google.com/health-ai-developer-foundations/terms) comparison used separate research terms.
 
-The photo filter uses a frozen CLIP image encoder and a layer trained on lesion and unsupported examples, including DDI and clinical MRA-MIDAS photos. The classifier learned from human labels and DermLIP scores. DermLIP itself is not needed to run CLEAR. The application of the source terms to the resulting weights remains unresolved. Check the applicable agreements before redistributing or hosting them.
+The photo filter uses a frozen CLIP image encoder and a layer trained on lesion and unsupported examples, including DDI and clinical MRA-MIDAS photos. The classifier learned from human labels and DermLIP scores. DermLIP itself is not needed to run Clear. The application of the source terms to the resulting weights remains unresolved. Check the applicable agreements before redistributing or hosting them.

@@ -9,14 +9,14 @@ const sections = [
   {
     title: 'What a result means',
     paragraphs: [
-      'CLEAR is an educational project. It can miss melanoma. A label, a high score or no answer can never rule out disease. The score is a number from the model, not the chance of disease.',
+      'Clear is an educational project. It can miss melanoma. A label, a high score or no answer can never rule out disease. The score is a number from the model, not the chance of disease.',
     ],
   },
   {
     title: 'What happened on phone photos',
     paragraphs: [
       `In a small study, the model missed all ${r.phoneMelanomas} melanomas. It labeled ${r.phoneOther} as a nevus or seborrheic keratosis and gave no answer for ${r.phoneDeclined}.`,
-      `An offline test applied CLEAR’s display rules to clinical phone photos from MCR-SL. It used one photo for each of ${r.lesions} spots on ${r.people} people.`,
+      `An offline test applied Clear’s display rules to clinical phone photos from MCR-SL. It used one photo for each of ${r.lesions} spots on ${r.people} people.`,
       'For this comparison, the “check” group included melanoma, actinic keratosis, basal cell carcinoma and squamous cell carcinoma. The other group included nevus and seborrheic keratosis.',
       `Of ${r.checkGroup} spots in the “check” group, ${r.matched} received a label in that group, ${r.other} received a label in the other group and ${r.declined} got no answer. The full app’s accuracy across all six categories on everyday phone photos remains unknown.`,
     ],
@@ -25,7 +25,7 @@ const sections = [
     title: 'Clinic photos',
     paragraphs: [
       `Across five test folds, the classifier answered on ${r.answered.toLocaleString('en-US')} of ${r.photos.toLocaleString('en-US')} photos before the separate photo check. It was correct on ${r.accuracyPercent}% of those answers. It correctly labeled ${r.melanomasCorrect} of ${r.melanomas} melanomas and ${r.squamousCorrect} of ${r.squamous} squamous cell carcinomas.`,
-      `Macro-F1 gives each category equal weight. Counting unanswered photos as misses, CLEAR scored ${r.macroF1} and its teacher DermLIP scored ${r.teacherMacroF1}. Training on one clinic source and testing on the other gave CLEAR a mean of ${r.transferMacroF1}.`,
+      `Macro-F1 gives each category equal weight. Counting unanswered photos as misses, Clear scored ${r.macroF1} and its teacher DermLIP scored ${r.teacherMacroF1}. Training on one clinic source and testing on the other gave Clear a mean of ${r.transferMacroF1}.`,
       'Related photos crossed some historical splits. Some test sets were reused during development. Treat these numbers as research results with those limits.',
     ],
   },
@@ -44,7 +44,7 @@ const sections = [
   {
     title: 'A separate experiment',
     paragraphs: [
-      `A proposed replacement matched ${r.candidateMatched} of ${r.checkGroup} “check” cases, including ${r.candidateMelanomas} of ${r.phoneMelanomas} melanomas. It failed the study criteria, so CLEAR doesn’t use it. Resampling those same misses can’t show how often it would catch melanoma in new photos.`,
+      `A proposed replacement matched ${r.candidateMatched} of ${r.checkGroup} “check” cases, including ${r.candidateMelanomas} of ${r.phoneMelanomas} melanomas. It failed the study criteria, so Clear doesn’t use it. Resampling those same misses can’t show how often it would catch melanoma in new photos.`,
     ],
   },
 ];

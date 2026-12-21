@@ -82,19 +82,19 @@ expect_failure clear_linux_tools "$tools" unknown
 
 original=$PATH
 clear_linux_tools "$tools" setup
-[[ $CLEAR_PYTHON == "$tools/"*/bin/python3.13 && $(type -P node) == "$tools/"*/bin/node ]]
+[[ $Clear_PYTHON == "$tools/"*/bin/python3.13 && $(type -P node) == "$tools/"*/bin/node ]]
 [[ $(type -P npm) == "${PATH%%:*}/npm" && $(wc -l <"$scratch/downloads") == 2 ]]
-installed=$CLEAR_PYTHON
+installed=$Clear_PYTHON
 PATH=$original
 clear_linux_tools "$tools" validate
 PATH=$original
 clear_linux_tools "$tools" setup
-[[ $CLEAR_PYTHON == "$installed" && $(wc -l <"$scratch/downloads") == 2 ]]
+[[ $Clear_PYTHON == "$installed" && $(wc -l <"$scratch/downloads") == 2 ]]
 
 make_runtime "$scratch/compatible"
 export PATH="$scratch/compatible/bin:$original"
 clear_linux_tools "$tools" validate
-[[ $CLEAR_PYTHON == "$scratch/compatible/bin/python3.13" && $(type -P node) == "$scratch/compatible/bin/node" ]]
+[[ $Clear_PYTHON == "$scratch/compatible/bin/python3.13" && $(type -P node) == "$scratch/compatible/bin/node" ]]
 for version in '22.12.9 linux x64' '24.0.0 linux x64' '22.14.0 linux arm64'; do
     printf '#!/bin/sh\necho "%s"\n' "$version" >"$scratch/compatible/bin/node"
     expect_failure clear_linux_tools "$scratch/no-cache" validate

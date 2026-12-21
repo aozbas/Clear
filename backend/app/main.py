@@ -22,11 +22,11 @@ from .routers import predictions
 from .services.inference import Predictor
 
 app = FastAPI(
-    title="CLEAR Experimental Classification API",
+    title="Clear Experimental Classification API",
     description=(
-        "CLEAR processes one image per request and returns an experimental skin lesion "
+        "Clear processes one image per request and returns an experimental skin lesion "
         "classification or explains why it cannot classify the image. The API does not "
-        "store images or results. CLEAR is for educational use only. It is not a medical "
+        "store images or results. Clear is for educational use only. It is not a medical "
         "device and does not provide diagnoses."
     ),
     version="1.0.0",

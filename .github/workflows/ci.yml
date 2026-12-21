@@ -40,6 +40,12 @@ jobs:
       - name: Run tests (no model, no torch)
         run: python -m unittest discover -s backend/tests
 
+      - name: Check documented results and release metadata
+        run: |
+          python -m unittest scripts.test_check_documented_results scripts.test_verify_release
+          python scripts/check_documented_results.py
+          python scripts/verify_release.py
+
       - name: Check Linux phone startup and shutdown
         run: |
           python -B -m unittest scripts.test_phone_services scripts.test_macos_network scripts.test_phone_dependencies scripts.test_install_models
@@ -65,7 +71,7 @@ jobs:
       - name: Install phone dependencies without model weights or torch
         shell: pwsh
         run: |
-          $venv = Join-Path $env:LOCALAPPDATA 'CLEAR\phone-backend-venv'
+          $venv = Join-Path $env:LOCALAPPDATA 'Clear\phone-backend-venv'
           python -m venv $venv
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$venv\Scripts\python.exe" -m pip install -r backend/requirements.txt
@@ -136,6 +142,12 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Export the iOS bundle
+        env:
+          EXPO_NO_TELEMETRY: "1"
+          EXPO_PUBLIC_API_URL: http://192.168.1.42:8000
+        run: ./node_modules/.bin/expo export --platform ios --output-dir "$RUNNER_TEMP/ios"
 
   # Advisory only: a new upstream advisory or a doctor warning must not block unrelated pull requests.
   advisories:

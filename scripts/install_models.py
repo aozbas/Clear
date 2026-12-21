@@ -1,4 +1,4 @@
-"""Verify CLEAR's models or install missing weights from a local release ZIP."""
+"""Verify Clear's models or install missing weights from a local release ZIP."""
 
 import argparse
 import os
@@ -27,10 +27,10 @@ def verify_existing(path: Path, verify: Callable[[Path], None]) -> None:
 
 def stage_weight(package: ZipFile, target: Path, size: int) -> None:
     # Construct both paths locally. Never extract paths or restore permissions from the ZIP.
-    name = f"CLEAR/ml/models/{target.name}"
+    name = f"Clear/ml/models/{target.name}"
     entries = [item for item in package.infolist() if item.orig_filename == name]
     if len(entries) != 1:
-        raise ValueError(f"Expected exactly one {name} in the full CLEAR ZIP.")
+        raise ValueError(f"Expected exactly one {name} in the full Clear ZIP.")
     entry = entries[0]
     if stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG):
         raise ValueError(f"Expected a regular file for {name}.")
@@ -79,12 +79,12 @@ def ensure_models(checkpoint: Path, *, custom: bool, archive: Path | None = None
         return
     if archive is None:
         raise ValueError(
-            "Missing model files. See README.md to get CLEAR-1.0.0.zip with both models. "
+            "Missing model files. See README.md to get Clear-1.0.0.zip with both models. "
             "Extract the ZIP to use the launcher, or run this command from the project root.\n"
-            'python -B scripts/install_models.py --archive "path/to/CLEAR-1.0.0.zip"'
+            'python -B scripts/install_models.py --archive "path/to/Clear-1.0.0.zip"'
         )
     if not archive.is_file():
-        raise ValueError(f"Choose an existing full CLEAR ZIP with --archive. Missing {archive}.")
+        raise ValueError(f"Choose an existing full Clear ZIP with --archive. Missing {archive}.")
 
     # Verify all missing weights before making any available. Stage on the destination
     # filesystem so publication never exposes a partially written file.
@@ -111,7 +111,7 @@ def ensure_models(checkpoint: Path, *, custom: bool, archive: Path | None = None
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--archive", type=Path, metavar="ZIP", help="Install missing models from CLEAR-1.0.0.zip."
+        "--archive", type=Path, metavar="ZIP", help="Install missing models from Clear-1.0.0.zip."
     )
     args = parser.parse_args(argv)
     try:
@@ -128,14 +128,14 @@ def main(argv: list[str] | None = None) -> int:
         return 130
     except (BadZipFile, EOFError, zlib.error):
         print(
-            "Invalid or damaged ZIP. See README.md for a fresh copy of CLEAR-1.0.0.zip.",
+            "Invalid or damaged ZIP. See README.md for a fresh copy of Clear-1.0.0.zip.",
             file=sys.stderr,
         )
         return 1
     except (OSError, ValueError) as exc:
         print(f"Model setup failed. {exc}", file=sys.stderr)
         return 1
-    print("Both CLEAR model files verified.")
+    print("Both Clear model files verified.")
     return 0
 
 

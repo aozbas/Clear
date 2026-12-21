@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "CLEAR",
+    "name": "Clear",
     "slug": "clear",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -16,15 +16,15 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow CLEAR to select one image for a one-time experimental classification.",
-          "cameraPermission": "Allow CLEAR to take one image for a one-time experimental classification.",
+          "photosPermission": "Allow Clear to select one image for a one-time experimental classification.",
+          "cameraPermission": "Allow Clear to take one image for a one-time experimental classification.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow CLEAR to take one image for a one-time experimental classification.",
+          "cameraPermission": "Allow Clear to take one image for a one-time experimental classification.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

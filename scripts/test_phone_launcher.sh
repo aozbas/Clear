@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Exercise the real launcher in an offline checkout with fake runtimes and services.
 set -euo pipefail
-unset CLEAR_DESKTOP
+unset Clear_DESKTOP
 host=$(uname -s)
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
-app="$fixture/Developer's CLEAR folder"
+app="$fixture/Developer's Clear folder"
 export HOME="$fixture/test home" XDG_DATA_HOME="$fixture/data files"
 export PATH="$HOME/bin:/usr/bin:/bin" TRACE="$fixture/trace"
 mkdir -p "$app/scripts" "$app/mobile/node_modules/.bin" "$HOME/bin"
 # Run the stand-ins on the same Bash as the tests, including macOS Bash 3.2.
 ln -s "$BASH" "$HOME/bin/bash"
-cp "$root/start-clear.sh" "$root/Start-CLEAR.command" "$app/"
+cp "$root/start-clear.sh" "$root/Start-Clear.command" "$app/"
 touch "$app/mobile/package-lock.json" "$app/scripts/phone_dependencies.py"
 cat >"$HOME/bin/uname" <<'UNAME'
 #!/bin/bash
@@ -28,14 +28,14 @@ cat >"$app/scripts/linux_tools.sh" <<'TOOLS'
 clear_linux_tools() {
     [[ $1 == "$XDG_DATA_HOME/clear/tools" ]] || exit 1
     printf '%s ' "$2" >>"$TRACE"
-    export CLEAR_PYTHON="$HOME/bin/python"
+    export Clear_PYTHON="$HOME/bin/python"
 }
 TOOLS
 cat >"$app/scripts/macos_tools.sh" <<'TOOLS'
 clear_macos_tools() {
     [[ $1 == "$HOME/.local/share/clear/tools" ]] || exit 1
     printf '%s ' "$2" >>"$TRACE"
-    export CLEAR_PYTHON="$HOME/bin/python" CLEAR_NODE_ARCH="$TEST_ARCH"
+    export Clear_PYTHON="$HOME/bin/python" Clear_NODE_ARCH="$TEST_ARCH"
 }
 TOOLS
 cat >"$app/scripts/macos_intel.sh" <<'TOOLS'
@@ -43,7 +43,7 @@ clear_intel_backend() {
     [[ $TEST_ARCH == x64 && $1 == "$HOME/.local/share/clear" && $2 == "$1/venv-x64" ]] || exit 1
     printf 'intel ' >>"$TRACE"
     mkdir -p "$2/bin"
-    ln -s "$CLEAR_PYTHON" "$2/bin/python"
+    ln -s "$Clear_PYTHON" "$2/bin/python"
 }
 TOOLS
 
@@ -107,7 +107,7 @@ case "$*" in
     'scripts/phone_services.py --lan-ip 192.168.1.23')
         event services
         [[ $0 == "$TEST_VENV/bin/python" ]] || exit 1
-        [[ $SCENARIO != desktop || ${CLEAR_DESKTOP:-} == 1 ]] || exit 1
+        [[ $SCENARIO != desktop || ${Clear_DESKTOP:-} == 1 ]] || exit 1
         [[ $ALLOWED_HOSTS == *,192.168.1.23 && $CORS_ORIGINS == *,http://192.168.1.23:8081 ]] || exit 1
         [[ $SCENARIO != failed-start ]] ;;
     *) event unexpected; echo "Unexpected command: $*" >&2; exit 1 ;;
@@ -121,7 +121,7 @@ ln -s "$HOME/bin/python" "$HOME/bin/npm"
 check() {
     local scenario=$1 expected=$2 events=$3 result=ok
     local entry="$app/start-clear.sh"
-    if [[ $scenario == desktop ]]; then entry="$app/Start-CLEAR.command"; fi
+    if [[ $scenario == desktop ]]; then entry="$app/Start-Clear.command"; fi
     shift 3
     : >"$TRACE"
     SCENARIO=$scenario "$BASH" "$entry" "$@" </dev/null >"$fixture/log" 2>&1 || result=error
@@ -184,7 +184,7 @@ for TEST_ARCH in arm64 x64; do
     check_installed 'setup lock'
     check desktop ok 'setup lock address models account services'
     check busy error 'setup lock'
-    grep -q 'Another CLEAR launcher' "$fixture/log"
+    grep -q 'Another Clear launcher' "$fixture/log"
     echo "macOS $TEST_ARCH launcher checks passed."
 done
 
@@ -203,6 +203,6 @@ if [[ $host == Linux ]]; then
     exec 8>"$XDG_DATA_HOME/clear/launcher.lock"
     flock -n 8
     check busy error ''
-    grep -q 'Another CLEAR launcher' "$fixture/log"
+    grep -q 'Another Clear launcher' "$fixture/log"
     echo "Linux launcher checks passed."
 fi

@@ -1,23 +1,23 @@
-# CLEAR mobile
+# Clear mobile
 
 <p align="center"><b>Run the app on your iPhone and the models on Windows, macOS or Linux.</b></p>
 
 Take a photo or choose one from your library. The React Native app sends a copy to the [backend](../backend/README.md) on your computer. A scan can return six scores or explain why the app declined the photo.
 
 > [!WARNING]
-> CLEAR sends photos over **unencrypted HTTP**. Use only non-sensitive samples on a trusted network. CLEAR cannot diagnose or rule out disease.
+> Clear sends photos over **unencrypted HTTP**. Use only non-sensitive samples on a trusted network. Clear cannot diagnose or rule out disease.
 
 ## Run on macOS
 
-The [CLEAR release](../README.md#clear) supports Apple silicon and Intel Macs running macOS 14 or later. Extract it in Finder, open `CLEAR` and double-click **Start-CLEAR.command**. Keep the Terminal window open. Complete Expo sign-in in the browser on your Mac, then scan the QR code on your iPhone. Press **Control+C** in Terminal to stop both services.
+The [Clear release](../README.md#clear) supports Apple silicon and Intel Macs running macOS 14 or later. Extract it in Finder, open `Clear` and double-click **Start-Clear.command**. Keep the Terminal window open. Complete Expo sign-in in the browser on your Mac, then scan the QR code on your iPhone. Press **Control+C** in Terminal to stop both services.
 
-If macOS asks you to verify the launcher, check that you downloaded it from the [CLEAR release](../README.md#clear). The script is unsigned. Review [Apple’s guidance for opening downloaded software](https://support.apple.com/en-us/102445) before approving it. Allow local network access on your trusted network when prompted.
+If macOS asks you to verify the launcher, check that you downloaded it from the [Clear release](../README.md#clear). The script is unsigned. Review [Apple’s guidance for opening downloaded software](https://support.apple.com/en-us/102445) before approving it. Allow local network access on your trusted network when prompted.
 
 The launcher sets up native Python 3.13 and Node.js 22, verifies downloaded tools and keeps its environments under `~/.local/share/clear`. Apple silicon uses PyPI wheels. Intel Macs use micromamba to install the matching conda-forge CPU builds. Both run the same trained models. No Homebrew, Xcode or system Python changes are required.
 
 ## Run on Linux
 
-Extract the [CLEAR release](../README.md#clear) into your home folder on an x86-64 Linux desktop with **glibc 2.28 or later**. Open `CLEAR` and double-click **Start CLEAR** (`Start-CLEAR.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `CLEAR` and run the same setup with `bash ./start-clear.sh`.
+Extract the [Clear release](../README.md#clear) into your home folder on an x86-64 Linux desktop with **glibc 2.28 or later**. Open `Clear` and double-click **Start Clear** (`Start-Clear.desktop`). Your desktop may ask you to mark the launcher executable or choose **Allow Launching**. You can also open a terminal in `Clear` and run the same setup with `bash ./start-clear.sh`.
 
 The [launcher](../start-clear.sh) uses Bash, `flock`, GNU core utilities, `tar`, gzip and either curl or wget. It reuses Python 3.13 and Node.js 22.13+ (22.x) with npm when available. It downloads missing runtimes, verifies their SHA-256 hashes and installs them alongside the Python environment under `~/.local/share/clear` (or `$XDG_DATA_HOME/clear`). App packages go in `mobile/node_modules`. No sudo or shell profile edits are needed.
 
@@ -25,25 +25,27 @@ Complete Expo sign-in in a browser on the same PC. The launcher passes the API a
 
 ## Run on Windows
 
-Extract the [CLEAR release](../README.md#clear) and double-click `Start-CLEAR.cmd`. The launcher reuses a compatible 64-bit Python 3.13 and Node.js with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\CLEAR\tools`. Backend packages live in `%LOCALAPPDATA%\CLEAR\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both CLEAR windows to stop.
+Extract the [Clear release](../README.md#clear) and double-click `Start-Clear.cmd`. The launcher reuses a compatible 64-bit Python 3.13 and Node.js with npm. If either is missing, it verifies and extracts its own copy under `%LOCALAPPDATA%\Clear\tools`. Backend packages live in `%LOCALAPPDATA%\Clear\phone-backend-venv` and app packages in `mobile/node_modules`. The launcher sets `EXPO_PUBLIC_API_URL` in `mobile/.env`. Close both Clear windows to stop.
 
-## Open CLEAR on your iPhone
+## Open Clear on your iPhone
 
-Use the [same free Expo account](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/) on your computer and in Expo Go on your iPhone. Scan the QR code with Camera, allow local network access and tap **Acknowledge** after reading the notice. The result sheet shows **Experimental result** with six scores or explains why CLEAR withheld them.
+Use the [same free Expo account](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/) on your computer and in Expo Go on your iPhone. Scan the QR code with Camera, allow local network access and tap **Acknowledge** after reading the notice. The result sheet shows **Experimental result** with six scores or explains why Clear withheld them.
 
 <p align="center">
   <img src="../docs/media/hero.png" width="510" alt="The camera guide in Scan and the privacy, model and History controls in About">
+  <br>
+  <sub>Illustration of the Scan and About screens.</sub>
 </p>
 
 ## Run from source
 
-Git clones and GitHub’s **Code → Download ZIP** archive omit the models. Copy the entire `ml/models/` folder from the [CLEAR release](../README.md#clear) into your checkout or use the [model installer](../backend/README.md#model-files). The [filenames and hashes](../ml/model.json) must match. Then use the launcher for your system.
+Git clones and GitHub’s **Code → Download ZIP** archive omit the models. Copy the entire `ml/models/` folder from the [Clear release](../README.md#clear) into your checkout or use the [model installer](../backend/README.md#model-files). The [filenames and hashes](../ml/model.json) must match. Then use the launcher for your system.
 
 Use separate extractions if you switch operating systems. Each system needs its own native packages in `mobile/node_modules`.
 
 ## Manual setup
 
-On macOS or Linux, open Terminal in the extracted `CLEAR` folder. Run `bash ./start-clear.sh --setup-only` to install dependencies and check your network and both models. Run it again without the flag to launch. To install packages before joining the phone’s network, use `--install-only` instead.
+On macOS or Linux, open Terminal in the extracted `Clear` folder. Run `bash ./start-clear.sh --setup-only` to install dependencies and check your network and both models. Run it again without the flag to launch. To install packages before joining the phone’s network, use `--install-only` instead.
 
 For manual startup in two Windows terminals, install [Python 3.13](https://www.python.org/downloads/windows/) (64-bit) and [Node.js 22](https://nodejs.org/en/download) (22.13 or later) with npm. Install [Expo Go](https://expo.dev/go) for SDK 58 on the iPhone.
 
@@ -73,10 +75,10 @@ npm.cmd start
 
 ## Connection checks
 
-- **Connection timed out.** Open `http://192.168.1.42:8000/health` in iPhone Safari with your computer’s address. Look for `ok`. Check that the firewall allows the phone to reach Python on TCP 8000 and Node on TCP 8081 on the trusted network. Expo can listen on all adapters. If Wi-Fi isolates devices, connect the computer to the iPhone’s Personal Hotspot and restart CLEAR.
-- **Wrong network.** Select your Wi-Fi or Ethernet address with `bash ./start-clear.sh --lan-ip 192.168.1.42` on macOS or Linux, or `.\Start-CLEAR.cmd -LanIp 192.168.1.42` on Windows. The phone’s `localhost` points to the phone.
+- **Connection timed out.** Open `http://192.168.1.42:8000/health` in iPhone Safari with your computer’s address. Look for `ok`. Check that the firewall allows the phone to reach Python on TCP 8000 and Node on TCP 8081 on the trusted network. Expo can listen on all adapters. If Wi-Fi isolates devices, connect the computer to the iPhone’s Personal Hotspot and restart Clear.
+- **Wrong network.** Select your Wi-Fi or Ethernet address with `bash ./start-clear.sh --lan-ip 192.168.1.42` on macOS or Linux, or `.\Start-Clear.cmd -LanIp 192.168.1.42` on Windows. The phone’s `localhost` points to the phone.
 - **Missing DLL while loading PyTorch.** Install Microsoft’s [Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe) and retry.
-- **Setup check.** After installation, run `bash ./start-clear.sh --validate-only` on macOS or Linux, or `.\Start-CLEAR.cmd -ValidateOnly` on Windows. Both check the installation without downloading, signing in or starting either service.
+- **Setup check.** After installation, run `bash ./start-clear.sh --validate-only` on macOS or Linux, or `.\Start-Clear.cmd -ValidateOnly` on Windows. Both check the installation without downloading, signing in or starting either service.
 
 ## What stays on the phone
 
@@ -90,9 +92,9 @@ The Windows, macOS and Linux launchers disable optional Expo CLI telemetry. When
 
 ### Optional mock mode
 
-To test the interface without loading the models, close both CLEAR windows and run `.\Start-CLEAR.cmd -Mock` in PowerShell from the project folder. The app still sends photos to the PC for image checks. The [mock server](../backend/README.md#optional-mock-server) returns scripted answers, marked **Simulated result**. The app never saves them to History.
+To test the interface without loading the models, close both Clear windows and run `.\Start-Clear.cmd -Mock` in PowerShell from the project folder. The app still sends photos to the PC for image checks. The [mock server](../backend/README.md#optional-mock-server) returns scripted answers, marked **Simulated result**. The app never saves them to History.
 
-To return to the models, close both windows and double-click `Start-CLEAR.cmd`.
+To return to the models, close both windows and double-click `Start-Clear.cmd`.
 
 ### Automated checks
 

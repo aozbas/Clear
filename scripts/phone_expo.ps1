@@ -14,7 +14,7 @@ function Install-PhoneAppPackages([string]$MobileDir) {
 function Get-PhoneExpoCommand {
     $command = ".\node_modules\.bin\expo.cmd"
     if (-not (Test-Path -LiteralPath $command -PathType Leaf)) {
-        throw "Expo CLI is missing. Run npm ci --include=dev --include=optional in the mobile folder and start CLEAR again."
+        throw "Expo CLI is missing. Run npm ci --include=dev --include=optional in the mobile folder and start Clear again."
     }
     return $command
 }
@@ -51,7 +51,7 @@ function Connect-PhoneExpo([string]$MobileDir) {
             Write-Host "  Follow Expo's link to sign in on this PC, then return to this window."
             & $command login --browser
             if ($LASTEXITCODE -ne 0) {
-                throw "Expo sign-in did not finish. Start CLEAR again to retry."
+                throw "Expo sign-in did not finish. Start Clear again to retry."
             }
             $username = Get-PhoneExpoAccount $command
             if (-not $username) {

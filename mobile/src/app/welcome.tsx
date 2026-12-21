@@ -18,12 +18,12 @@ const FEATURES: { symbol: SymbolViewProps['name']; title: string; text: string }
   {
     symbol: 'lock.shield.fill',
     title: 'Where Your Photo Goes',
-    text: `A copy without location data goes to ${apiHost()}. The CLEAR server does not save it or the result.${API_BASE_URL.startsWith('http:') ? ' This connection is unencrypted. Use only sample photos on a trusted network.' : ''}`,
+    text: `A copy without location data goes to ${apiHost()}. The Clear server does not save it or the result.${API_BASE_URL.startsWith('http:') ? ' This connection is unencrypted. Use only sample photos on a trusted network.' : ''}`,
   },
   {
     symbol: 'clock.fill',
     title: 'History on This Phone',
-    text: 'CLEAR automatically saves model results and small previews on this iPhone. Results may enter iCloud Backup. Delete them in History or clear all in About.',
+    text: 'Clear automatically saves model results and small previews on this iPhone. Results may enter iCloud Backup. Delete them in History or clear all in About.',
   },
 ];
 
@@ -81,7 +81,7 @@ export default function WelcomeSheet() {
       <View style={styles.top}>
         {/* Grows with Larger Text the way iOS's own large titles do, not 3.5 times over. */}
         <Text accessibilityRole="header" dynamicTypeRamp="largeTitle" style={styles.title}>
-          Welcome to CLEAR
+          Welcome to Clear
         </Text>
         <View style={styles.rows}>
           {FEATURES.map((feature) => (
@@ -96,7 +96,7 @@ export default function WelcomeSheet() {
             Not a medical device
           </Text>
           <Text style={styles.rowBody}>
-            CLEAR is an educational project. It cannot diagnose or rule out skin cancer or any other
+            Clear is an educational project. It cannot diagnose or rule out skin cancer or any other
             condition. Talk to a healthcare professional about any skin concern, whatever the
             app&apos;s result.
           </Text>
