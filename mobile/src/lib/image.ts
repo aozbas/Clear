@@ -97,16 +97,22 @@ export function sweepCachedPhotos(folder: Directory = Paths.cache): void {
 
 function sweep(folder: Directory, depth: number, everything: boolean, top: boolean): void {
   if (depth < 0) return;
+  let items: (Directory | File)[];
   try {
-    for (const item of folder.list()) {
+    items = folder.list();
+  } catch {
+    return;
+  }
+  for (const item of items) {
+    try {
       if (item instanceof Directory) {
         if (top && item.name === HISTORY_FOLDER) continue;
         sweep(item, depth - 1, everything || PHOTO_FOLDERS.has(item.name), false);
       } else if (everything || PHOTO_EXTENSIONS.has(item.extension.toLowerCase())) {
         item.delete();
       }
+    } catch {
+      // One unavailable file must not prevent cleanup of the remaining photos.
     }
-  } catch {
-    // Best effort: what stays is in the cache, which iOS clears on its own.
   }
 }

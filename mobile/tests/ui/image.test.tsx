@@ -64,6 +64,18 @@ test('a picked GIF or WebP is swept too, and everything in the picker and camera
   expect(deleted.sort()).toEqual(['original.raw', 'picked.gif', 'picked.webp', 'shot.unknown']);
 });
 
+test('one undeletable cache file does not prevent deleting the next photo', () => {
+  deleted.length = 0;
+  const stuck = file('stuck.jpg') as File;
+  jest.spyOn(stuck, 'delete').mockImplementation(() => {
+    throw new Error('file is busy');
+  });
+  sweepCachedPhotos(folder(stuck, file('next.jpg')));
+
+  expect(stuck.delete).toHaveBeenCalled();
+  expect(deleted).toEqual(['next.jpg']);
+});
+
 test("History's previews in the cache are never swept", () => {
   deleted.length = 0;
   const cache = folder(

@@ -248,15 +248,9 @@ try {
     $env:PATH = $nodePath
     if (-not $expoInstalled) {
         Write-Host "Installing the app's packages (npm ci). The first run can take several minutes..."
-        Push-Location -LiteralPath $mobileDir
-        try {
-            & npm.cmd ci --no-fund --no-audit --prefer-offline
-            if ($LASTEXITCODE -ne 0) { throw "npm ci failed. The reason is above." }
-            if ((Invoke-Quietly $python $appCheck) -ne 0) {
-                throw "The installed app packages do not match package-lock.json."
-            }
-        } finally {
-            Pop-Location
+        Install-PhoneAppPackages $mobileDir
+        if ((Invoke-Quietly $python $appCheck) -ne 0) {
+            throw "The installed app packages do not match package-lock.json."
         }
     }
     Connect-PhoneExpo $mobileDir
@@ -265,60 +259,62 @@ finally {
     $env:PATH = $originalPath
 }
 
-# 6. Wait for this window's backend and verify the actual checkpoint identity before starting Expo.
-if (-not $backendRunning) {
-    $mockSwitch = if ($Mock) { " -Mock" } else { "" }
-    $backendWindow = Start-Process -FilePath "powershell.exe" -WorkingDirectory $projectRoot -PassThru `
-        -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$backendScript`" -LanIp $LanIp -PythonCommand `"$python`" -NoInstall$mockSwitch"
-    Write-Host -NoNewline "Starting the backend"
-    try {
-        Wait-PhoneService $backendWindow $backendPort $LanIp "backend" $projectRoot $backendRecord $backendIdentity 180
-    } catch { Stop-Launcher $_.Exception.Message }
-    Write-Host ""
-}
-Write-Step "Backend: ready at $apiUrl"
-
-# 7. Expo, in its own window. It listens on every network this PC is on (which is why the network
-# must be Private), and tells the phone to use the same address as the backend.
-if (-not $expoRunning) {
-    # Expo's window inherits this process's environment: set what it needs, drop settings that would
-    # change its port, hide the QR code or point the phone elsewhere, and put everything back after.
-    $expoEnvironment = [ordered]@{
-        "PATH" = $nodePath
-        "CI" = $null
-        "EXPO_PACKAGER_PROXY_URL" = $null
-        "RCT_METRO_PORT" = $null
-        "EXPO_NO_QR_CODE" = $null
-        "EXPO_NO_CLIENT_ENV_VARS" = $null
-        "REACT_NATIVE_PACKAGER_HOSTNAME" = $LanIp
-        "EXPO_PUBLIC_API_URL" = $apiUrl
-    }
-    $saved = @{}
-    foreach ($name in $expoEnvironment.Keys) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process") }
-    try {
-        foreach ($name in $expoEnvironment.Keys) { Set-ProcessVariable $name $expoEnvironment[$name] }
-        $expoWindow = Start-Process -FilePath "cmd.exe" -WorkingDirectory $mobileDir -PassThru `
-            -ArgumentList '/d /c "title CLEAR Expo & npm.cmd start"'
-    } finally {
-        foreach ($name in $saved.Keys) { Set-ProcessVariable $name $saved[$name] }
-    }
-    Write-Host -NoNewline "Waiting for Metro in the 'CLEAR Expo' window"
-    try {
-        Wait-PhoneService $expoWindow $expoPort $LanIp "Expo" $projectRoot $expoRecord $null 120
-    } catch { Stop-Launcher $_.Exception.Message }
-    Write-Host ""
-}
-
-Write-Host ""
-# Either process may have exited while its partner was starting.
 try {
-    if (-not (Test-RunningPhoneService $backendPort $LanIp "backend" $projectRoot $backendRecord $backendIdentity)) {
-        Stop-Launcher "The backend stopped while Expo was starting."
-    }
-    if (-not (Test-RunningPhoneService $expoPort $LanIp "Expo" $projectRoot $expoRecord $null)) {
-        Stop-Launcher "Expo stopped before the app was ready."
+    Invoke-PhoneStartup {
+        param($startup)
+        # 6. Wait for this window's backend and verify the actual checkpoint identity before starting Expo.
+        if (-not $backendRunning) {
+            $mockSwitch = if ($Mock) { " -Mock" } else { "" }
+            $quotedPython = [System.Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($python)
+            $backendWindow = Start-PhoneWindow $startup $projectRoot `
+                "& .\backend\run_for_phone.ps1 -LanIp $LanIp -PythonCommand '$quotedPython' -NoInstall$mockSwitch"
+            Write-Host -NoNewline "Starting the backend"
+            Wait-PhoneService $backendWindow $backendPort $LanIp "backend" $projectRoot $backendRecord $backendIdentity 180
+            Write-Host ""
+        }
+        Write-Step "Backend: ready at $apiUrl"
+
+        # 7. Expo, in its own window. It listens on every network this PC is on (which is why the network
+        # must be Private), and tells the phone to use the same address as the backend.
+        if (-not $expoRunning) {
+            # Expo's window inherits this process's environment: set what it needs, drop settings that would
+            # change its port, hide the QR code or point the phone elsewhere, and put everything back after.
+            $expoEnvironment = [ordered]@{
+                "PATH" = $nodePath
+                "NODE_ENV" = "development"
+                "CI" = $null
+                "EXPO_PACKAGER_PROXY_URL" = $null
+                "RCT_METRO_PORT" = $null
+                "EXPO_NO_QR_CODE" = $null
+                "EXPO_NO_CLIENT_ENV_VARS" = $null
+                "REACT_NATIVE_PACKAGER_HOSTNAME" = $LanIp
+                "EXPO_PUBLIC_API_URL" = $apiUrl
+            }
+            $saved = @{}
+            foreach ($name in $expoEnvironment.Keys) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, "Process") }
+            try {
+                foreach ($name in $expoEnvironment.Keys) { Set-ProcessVariable $name $expoEnvironment[$name] }
+                $expoWindow = Start-PhoneWindow $startup $mobileDir `
+                    '$Host.UI.RawUI.WindowTitle = ''CLEAR Expo''; npm.cmd start'
+            } finally {
+                foreach ($name in $saved.Keys) { Set-ProcessVariable $name $saved[$name] }
+            }
+            Write-Host -NoNewline "Waiting for Metro in the 'CLEAR Expo' window"
+            Wait-PhoneService $expoWindow $expoPort $LanIp "Expo" $projectRoot $expoRecord $null 120
+            Write-Host ""
+        }
+
+        Write-Host ""
+        # Either process may have exited while its partner was starting.
+        if (-not (Test-RunningPhoneService $backendPort $LanIp "backend" $projectRoot $backendRecord $backendIdentity)) {
+            throw "The backend stopped while Expo was starting."
+        }
+        if (-not (Test-RunningPhoneService $expoPort $LanIp "Expo" $projectRoot $expoRecord $null)) {
+            throw "Expo stopped before the app was ready."
+        }
     }
 } catch { Stop-Launcher $_.Exception.Message }
+
 # Use the verified LAN address and Metro port, without optional QR developer settings.
 Write-Host "Next, on the iPhone:" -ForegroundColor Cyan
 Write-Host "  1. Join the same Wi-Fi as this computer ('$networkName')."

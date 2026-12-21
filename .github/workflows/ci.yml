@@ -70,7 +70,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & "$venv\Scripts\python.exe" -m pip install -r backend/requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          npm.cmd ci --prefix mobile
+          . .\scripts\phone_expo.ps1
+          $env:NODE_ENV = 'production'
+          $env:npm_config_omit = 'optional'
+          Install-PhoneAppPackages .\mobile
 
       - name: Verify the npm inventory and Python version checks
         shell: pwsh

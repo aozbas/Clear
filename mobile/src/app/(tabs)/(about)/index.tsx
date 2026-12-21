@@ -26,14 +26,18 @@ export default function AboutScreen() {
         {
           text: 'Delete All',
           style: 'destructive',
-          onPress: () => {
-            history
-              .clear()
-              .then(() => {
-                refresh();
-                AccessibilityInfo.announceForAccessibility('All saved results deleted.');
-              })
-              .catch(() => Alert.alert('Could not delete', 'Try again.'));
+          onPress: async () => {
+            try {
+              await history.clear();
+              AccessibilityInfo.announceForAccessibility('All saved results deleted.');
+            } catch {
+              Alert.alert(
+                'Could not delete',
+                'Some results or previews may remain on this phone. Tap Delete All Saved Results to try again.',
+              );
+            } finally {
+              refresh();
+            }
           },
         },
       ],

@@ -108,6 +108,18 @@ const TEMP = 'file:///app/Library/Caches/ImageManipulator/';
 // These tests move existing files. Avoid loading Expo's native JPEG renderer on every reset.
 jest.mock('expo-image-manipulator', () => ({}));
 
+// AsyncStorage 2.2.0 on iOS preserves empty strings in multiGet only. Its Jest mock
+// converts them to null in both methods, hiding the distinction from a missing key.
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const data = new Map<string, string>();
+  return {
+    getItem: async (key: string) => data.get(key) || null,
+    multiGet: async (keys: string[]) => keys.map((key) => [key, data.get(key) ?? null]),
+    setItem: async (key: string, value: string) => void data.set(key, value),
+    removeItem: async (key: string) => void data.delete(key),
+  };
+});
+
 /** A fresh app start: new modules, an empty file system and an empty index. */
 function start() {
   jest.resetModules();
@@ -130,6 +142,37 @@ const saved = (id: string) => ({
   score: 0.5,
   modelVersion: 'test',
   image: `${id}.jpg`,
+});
+
+test('a missing index allows orphan cleanup, but a damaged empty index protects previews', async () => {
+  const { fs, history, asyncStorage } = start();
+  fs.folders.add(NEW);
+  fs.files.add(`${NEW}kept.jpg`);
+  fs.files.add(`${TEMP}preview.jpg`);
+  await asyncStorage.setItem('clear.history.v1', '');
+  expect(await asyncStorage.getItem('clear.history.v1')).toBeNull();
+
+  await expect(history.list()).rejects.toThrow('Unreadable History index');
+  await expect(history.tidy()).rejects.toThrow('Unreadable History index');
+  await expect(history.remove('kept')).rejects.toThrow('Unreadable History index');
+  await expect(
+    history.save({
+      previewUri: `${TEMP}preview.jpg`,
+      label: 'nevus',
+      score: 0.9,
+      modelVersion: 'test',
+    }),
+  ).rejects.toThrow('Unreadable History index');
+  expect(fs.files.has(`${NEW}kept.jpg`)).toBe(true);
+
+  // An explicit Delete All can still discard the damaged index.
+  await history.clear();
+  expect(fs.files.has(`${NEW}kept.jpg`)).toBe(false);
+  expect(await history.list()).toEqual([]);
+  fs.folders.add(NEW);
+  fs.files.add(`${NEW}orphan.jpg`);
+  await history.tidy();
+  expect(fs.files.has(`${NEW}orphan.jpg`)).toBe(false);
 });
 
 test('a saved preview goes to the cache, which iCloud does not back up', async () => {

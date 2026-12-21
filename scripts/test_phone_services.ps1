@@ -10,8 +10,16 @@ if (-not $wrapper.Contains('-File "%~dp0scripts\start_clear.ps1" %*')) {
 }
 foreach ($file in "scripts\start_clear.ps1", "backend\run_for_phone.ps1") {
     $errors = $null
-    [void][Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file), [ref]$null, [ref]$errors)
+    $tree = [Management.Automation.Language.Parser]::ParseFile((Join-Path $root $file), [ref]$null, [ref]$errors)
     if ($errors.Count) { throw $errors[0] }
+    if ($file -eq "scripts\start_clear.ps1") {
+        # Exercise only the startup block, without running setup or touching the network.
+        $invoke = $tree.Find({
+            param($node)
+            $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq "Invoke-PhoneStartup"
+        }, $true)
+        $launch = $invoke.CommandElements[1].ScriptBlock.GetScriptBlock()
+    }
 }
 
 function Assert-True([bool]$Condition, [string]$Message) {
@@ -105,4 +113,77 @@ $metroReply.Content = "starting"
 Wait-PhoneService $window 8081 $ip "Expo" $root $metroPath $null 30
 Assert-True ($ticks -eq 1) "Readiness did not wait for Metro."
 Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "Valid Metro reuse failed."
+
+# Stub the process and job APIs. Only a new window can join the launch's job.
+& {
+    $projectRoot = "C:\Test User's CLEAR"
+    $mobileDir = Join-Path $projectRoot "mobile"
+    $python = "C:\Test User's Tools\python.exe"
+    $nodePath = "C:\Node"
+    $lanIp = $ip
+    $apiUrl = "http://${ip}:8000"
+    $backendPort = 8000
+    $expoPort = 8081
+    $backendRecord = $backendPath
+    $expoRecord = $metroPath
+    $backendIdentity = $model
+    $mock = $false
+    function Write-Step { }
+    function Set-ProcessVariable { }
+    function New-PhoneStartupJob {
+        $job = [pscustomobject]@{ Members = @() }
+        $job | Add-Member ScriptMethod Add {
+            param($handle)
+            if ($state.Gates[-1].WaitOne(0)) { throw "Window started before assignment." }
+            if ($failure -eq "assignment" -and $handle -eq "Expo") { throw "assignment failed" }
+            $this.Members += $handle
+        }
+        $job | Add-Member ScriptMethod Abort { $state.Stopped += $this.Members }
+        $job | Add-Member ScriptMethod Dispose { $state.Closed++ }
+        return $job
+    }
+    function Start-Process($FilePath, $WorkingDirectory, $ArgumentList, [switch]$PassThru) {
+        if ($FilePath -ne "powershell.exe" -or -not $PassThru) { throw "Unexpected shell." }
+        if ($ArgumentList -notmatch "OpenExisting\('([^']+)'\)") { throw "Missing startup gate." }
+        $gate = [Threading.EventWaitHandle]::OpenExisting($Matches[1])
+        $state.Gates += $gate
+        $service = if ($WorkingDirectory -eq $projectRoot) { "backend" } else { "Expo" }
+        if ($service -eq "backend" -and -not $ArgumentList.Contains("-PythonCommand 'C:\Test User''s Tools\python.exe'")) {
+            throw "Python path was not escaped."
+        }
+        $child = [pscustomobject]@{ Handle = $service; HasExited = $false; Gate = $gate }
+        $child | Add-Member ScriptMethod Kill { $state.Stopped += $this.Handle }
+        $state.Started += $service
+        return $child
+    }
+    function Wait-PhoneService($Window) {
+        if (-not $Window.Gate.WaitOne(0)) { throw "Assigned window did not start." }
+        if ($failure -eq $Window.Handle) { throw "startup failed" }
+    }
+    function Test-RunningPhoneService { return $failure -ne "final" }
+    function Check-Startup($backendRunning, $expoRunning, $failure, $expected) {
+        $state = [pscustomobject]@{ Started = @(); Stopped = @(); Gates = @(); Closed = 0 }
+        try {
+            if ($failure) {
+                Assert-Failure { Invoke-PhoneStartup $launch 6>$null } "startup failed|assignment failed|backend stopped"
+            } else {
+                Invoke-PhoneStartup $launch 6>$null
+            }
+            Assert-True (($state.Started -join ",") -eq $expected) "Unexpected new windows."
+            $stopped = if ($failure) { $expected } else { "" }
+            Assert-True ((($state.Stopped | Sort-Object) -join ",") -eq $stopped) "Wrong windows stopped."
+            Assert-True ($state.Closed -eq [int][bool]$expected) "Job was leaked or created for existing sessions."
+        } finally {
+            foreach ($gate in $state.Gates) { $gate.Dispose() }
+        }
+    }
+    Check-Startup $false $false "" "backend,Expo"
+    Check-Startup $false $false "backend" "backend"
+    Check-Startup $false $false "Expo" "backend,Expo"
+    Check-Startup $false $false "assignment" "backend,Expo"
+    Check-Startup $false $false "final" "backend,Expo"
+    Check-Startup $true $false "Expo" "Expo"
+    Check-Startup $false $true "final" "backend"
+    Check-Startup $true $true "final" ""
+}
 Write-Host "Phone launcher service checks passed."

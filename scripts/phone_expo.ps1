@@ -1,9 +1,20 @@
+# Install the complete locked inventory even with a production or omit setting in npm.
+function Install-PhoneAppPackages([string]$MobileDir) {
+    Push-Location -LiteralPath $MobileDir
+    try {
+        & npm.cmd ci --include=dev --include=optional --no-fund --no-audit --prefer-offline
+        if ($LASTEXITCODE -ne 0) { throw "npm ci failed. The reason is above." }
+    } finally {
+        Pop-Location
+    }
+}
+
 # Expo Go on a physical iPhone checks the account on both devices. Let the project's
 # Expo CLI manage the browser login and its credentials.
 function Get-PhoneExpoCommand {
     $command = ".\node_modules\.bin\expo.cmd"
     if (-not (Test-Path -LiteralPath $command -PathType Leaf)) {
-        throw "Expo CLI is missing. Run npm ci in the mobile folder and start CLEAR again."
+        throw "Expo CLI is missing. Run npm ci --include=dev --include=optional in the mobile folder and start CLEAR again."
     }
     return $command
 }

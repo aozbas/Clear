@@ -76,7 +76,10 @@ function deleteAll(items: readonly (File | Directory)[]): void {
 const storage: HistoryStorage = {
   async readIndex() {
     await ready();
-    return AsyncStorage.getItem(INDEX_KEY);
+    // On iOS getItem turns an empty string into null. Preserve it so a damaged
+    // index blocks automatic cleanup and saves until an explicit Delete All.
+    const [[, index]] = await AsyncStorage.multiGet([INDEX_KEY]);
+    return index;
   },
   writeIndex: (json) => AsyncStorage.setItem(INDEX_KEY, json),
   clearIndex: () => AsyncStorage.removeItem(INDEX_KEY),

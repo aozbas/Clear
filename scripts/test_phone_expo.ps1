@@ -13,6 +13,21 @@ function Assert-Failure([scriptblock]$Run, [string]$Pattern) {
 
 $originalDirectory = $PWD.Path
 & {
+    function npm.cmd {
+        if ($PWD.Path -ne $PSScriptRoot -or $args[0] -ne 'ci' -or
+            $args -notcontains '--include=dev' -or $args -notcontains '--include=optional') {
+            throw "The Windows setup must install the complete app inventory in the mobile folder."
+        }
+        $script:LASTEXITCODE = $npmExit
+    }
+    $npmExit = 0
+    Install-PhoneAppPackages $PSScriptRoot
+    $npmExit = 1
+    Assert-Failure { Install-PhoneAppPackages $PSScriptRoot } 'npm ci failed'
+    if ($PWD.Path -ne $originalDirectory) { throw "npm changed the caller's directory." }
+}
+
+& {
     function Test-Path { return $false }
     Assert-Failure { Connect-PhoneExpo $PSScriptRoot } "Expo CLI is missing"
 }

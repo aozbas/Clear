@@ -30,6 +30,82 @@ function Get-PhoneListener([int]$Port) {
     if ($listeners.Count -eq 1) { return $listeners[0] }
 }
 
+# A Windows job tracks new windows and their descendants, even if a window
+# exits first. Closing the handle on success leaves both services running.
+function New-PhoneStartupJob {
+    if (-not ("ClearPhoneJob" -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+public sealed class ClearPhoneJob : IDisposable {
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern SafeFileHandle CreateJobObject(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool AssignProcessToJobObject(SafeFileHandle job, IntPtr process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool TerminateJobObject(SafeFileHandle job, uint exitCode);
+
+    readonly SafeFileHandle job = CreateJobObject(IntPtr.Zero, null);
+    public ClearPhoneJob() {
+        if (job.IsInvalid) throw new Win32Exception();
+    }
+    public void Add(IntPtr process) {
+        if (!AssignProcessToJobObject(job, process)) throw new Win32Exception();
+    }
+    public void Abort() {
+        if (!TerminateJobObject(job, 1)) throw new Win32Exception();
+    }
+    public void Dispose() { job.Dispose(); }
+}
+'@
+    }
+    return [ClearPhoneJob]::new()
+}
+
+function Invoke-PhoneStartup([scriptblock]$Start) {
+    $startup = [pscustomobject]@{ Job = $null; Gates = @() }
+    $ready = $false
+    try {
+        & $Start $startup
+        $ready = $true
+    } finally {
+        if ($startup.Job) {
+            try {
+                if (-not $ready) { $startup.Job.Abort() }
+            } catch {
+                Write-Warning "Close the newly opened CLEAR windows. Cleanup failed: $_"
+            } finally {
+                $startup.Job.Dispose()
+            }
+        }
+        foreach ($gate in $startup.Gates) { $gate.Dispose() }
+    }
+}
+
+function Start-PhoneWindow($Startup, [string]$Directory, [string]$Command) {
+    if (-not $Startup.Job) { $Startup.Job = New-PhoneStartupJob }
+    # Do not let a fast shell spawn a child before it joins this launch's job.
+    # Keep the named event open until the service has started, even on a slow PC.
+    $name = "Local\CLEAR-" + [guid]::NewGuid().ToString("N")
+    $gate = [Threading.EventWaitHandle]::new($false, "AutoReset", $name)
+    $Startup.Gates += $gate
+    $run = "if ([Threading.EventWaitHandle]::OpenExisting('$name').WaitOne(30000)) { $Command }"
+    $window = Start-Process -FilePath "powershell.exe" -WorkingDirectory $Directory -PassThru `
+        -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$run`""
+    try {
+        $Startup.Job.Add($window.Handle)
+    } catch {
+        # This window is still waiting and does not belong to the job yet.
+        if (-not $window.HasExited) { $window.Kill() }
+        throw
+    }
+    [void]$gate.Set()
+    return $window
+}
+
 function Test-PhoneOwnership([int]$ProcessId, [int]$WindowId) {
     # Both Python and npm can run several levels below the window the launcher owns.
     $current = $ProcessId
@@ -151,5 +227,5 @@ function Wait-PhoneService($Window, [int]$Port, [string]$Address, [string]$Servi
         Write-Host -NoNewline "."
         Start-Sleep -Seconds 2
     }
-    throw "The $Service did not pass its readiness checks in time. Check the $Service window."
+    throw "The $Service did not pass its readiness checks in time. Check the network and retry."
 }

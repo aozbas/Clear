@@ -616,6 +616,35 @@ describe('About tab', () => {
     expect(screen.getByRole('button', { name: 'Delete All Saved Results' })).toBeEnabled();
   });
 
+  test('Delete All refreshes the count and explains how to retry a failed preview deletion', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await saveResult();
+    jest.spyOn(history, 'clear').mockImplementationOnce(async () => {
+      historyState.index = null;
+      throw new Error('preview folder is busy');
+    });
+    await render(<AboutScreen />);
+    expect(await screen.findByText('1')).toBeOnTheScreen();
+
+    const clear = screen.getByRole('button', { name: 'Delete All Saved Results' });
+    await fireEvent.press(clear);
+    await act(async () => {
+      await alert.mock.calls[0][2]?.[1].onPress?.();
+    });
+    expect(await screen.findByText('0')).toBeOnTheScreen();
+    expect(historyState.images.size).toBe(1);
+    expect(alert).toHaveBeenLastCalledWith(
+      'Could not delete',
+      expect.stringMatching(/previews.*Delete All Saved Results/),
+    );
+
+    await fireEvent.press(clear);
+    await act(async () => {
+      await alert.mock.calls[2][2]?.[1].onPress?.();
+    });
+    expect(historyState.images.size).toBe(0);
+  });
+
   test('Delete All asks first, and confirming clears everything', async () => {
     const user = userEvent.setup();
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);

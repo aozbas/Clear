@@ -39,7 +39,7 @@ From a source checkout with the backend dependencies installed, point the [insta
 python -B scripts/install_models.py --archive "/path/to/CLEAR-1.0.0.zip"
 ```
 
-The installer reads only the two expected model files. It checks sizes and SHA-256 hashes against the [manifest](../ml/model.json) before installing missing files. Run it without `--archive` to verify an existing installation. Move any mismatched file aside before retrying.
+The installer reads only the two expected model files. It checks sizes and SHA-256 hashes against the [manifest](../ml/model.json) before installing missing files. Run it without `--archive` to verify an existing installation. Move any mismatched file aside before retrying. Restart the backend after replacing either file because it keeps loaded models in memory.
 
 CLEAR looks in `CLEAR_DATA_DIR/models/` (by default `../CLEAR-data/models/`), then `ml/models/`. On Windows, it also checks `%LOCALAPPDATA%\CLEAR\models` if `CLEAR_DATA_DIR` is unset. Missing models go into the Windows cache in that case, or the data directory’s `models/` folder otherwise.
 
@@ -49,26 +49,32 @@ Set [API options](app/config.py) in the environment or create `backend/.env` fro
 
 ## Try the API
 
-In a second terminal at the repo root, check the running API with the bundled app icon. In Windows PowerShell, use `curl.exe` in place of `curl`.
+Open a second terminal at the project root. For the standalone API, use `127.0.0.1` as shown. If you used a phone launcher, replace `127.0.0.1` in both commands with the LAN address it displayed. Keep port `8000`. In Windows PowerShell, use `curl.exe` in place of `curl`.
 
 ```sh
 curl http://127.0.0.1:8000/ready
 curl -H "Content-Type: image/png" --data-binary "@mobile/assets/icon.png" http://127.0.0.1:8000/predictions/demo
 ```
 
-Look for `"mode": "model"` and `"status": "ready"` in the first response. The second request runs the models. The photo filter rejects the icon with `unsupported_image`. Stop the server with Ctrl+C.
+In the first response, `"mode": "model"` and `"status": "ready"` mean both model files passed the size and SHA-256 checks. The API verifies the files without loading or running either model.
+
+The second request sends the bundled app icon. Expect `unsupported_image`. Either model can reject an image, and the response does not say which one did. The classifier runs only if the photo filter accepts the image.
+
+To stop the standalone API, press Ctrl+C in the server terminal.
 
 ## Request and response
 
 `POST /predictions/demo` accepts raw JPEG or PNG bytes with a matching `image/jpeg` or `image/png` content type. The default limits are 8 MiB and 25 million pixels.
 
-All four outcomes use HTTP 200. A `classification_available` response includes a label, its score and the scores for all six categories.
+The classifier [checks its seventh output](../ml/decision.py) for unsupported images. A score of 0.50 or higher stops the scan. Otherwise, CLEAR drops that output and normalizes the six category scores to sum to 1.
+
+All four outcomes use HTTP 200. A `classification_available` response includes the top label, its score and all six category scores.
 
 | Decline reason | Trigger |
 | :--- | :--- |
 | `poor_image_quality` | A side under 64 pixels or too little detail |
 | `unsupported_image` | The input failed a model check |
-| `classifier_uncertain` | Top score below the display limit |
+| `classifier_uncertain` | Highest normalized score below the display threshold (0.60 by default) |
 
 On a decline, `should_retry` is true and `label`, `model_score` and `class_scores` are null. [Scores](app/models/predictions.py) do not measure the chance of disease.
 
@@ -81,7 +87,7 @@ On a decline, `should_retry` is true and `label`, `model_score` and `class_score
 | 503 | Busy worker, missing model file or missing dependency |
 | 504 | Prediction timeout |
 
-`GET /health` returns `{"status":"ok"}`. `GET /ready` verifies both checkpoint sizes and SHA-256 hashes without loading the models. It returns 503 if either check fails.
+`GET /health` returns `{"status":"ok"}`. `GET /ready` returns 503 if either model file fails verification.
 
 ## Optional mock server
 

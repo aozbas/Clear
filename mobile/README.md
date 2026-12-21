@@ -57,7 +57,7 @@ The backend also has [standalone Python instructions](../backend/README.md#run-t
 
 ```powershell
 cd mobile
-npm.cmd ci
+npm.cmd ci --include=dev --include=optional
 npx.cmd expo login
 $env:REACT_NATIVE_PACKAGER_HOSTNAME = "192.168.1.42"
 $env:EXPO_PUBLIC_API_URL = "http://192.168.1.42:8000"
