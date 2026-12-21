@@ -137,3 +137,5 @@ The [contributing guide](CONTRIBUTING.md) covers setup, [where to make a change]
 ## License
 
 The [MIT License](LICENSE) covers Clear’s original code and documentation text. The app icon, preview artwork, datasets, annotations, model weights and third-party materials have [separate terms](ml/README.md#sources-and-terms).
+
+The release ZIP includes the [Apache 2.0 license](licenses/Apache-2.0.txt) for the CLIP image encoder weights and the [CLIP and OpenCLIP notices](licenses/CLIP-NOTICE.txt).
