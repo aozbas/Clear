@@ -1,5 +1,5 @@
-# Shared checks for new and existing CLEAR backend and Expo sessions.
-# Keep compatible with Windows PowerShell 5.1, used by Start-CLEAR.cmd.
+# Shared checks for new and existing Clear backend and Expo sessions.
+# Keep compatible with Windows PowerShell 5.1, used by Start-Clear.cmd.
 
 function Set-PhoneNetworkEnvironment([string]$Address) {
     $env:ALLOWED_HOSTS = "localhost,127.0.0.1,testserver,$Address"
@@ -76,7 +76,7 @@ function Invoke-PhoneStartup([scriptblock]$Start) {
             try {
                 if (-not $ready) { $startup.Job.Abort() }
             } catch {
-                Write-Warning "Close the newly opened CLEAR windows. Cleanup failed: $_"
+                Write-Warning "Close the newly opened Clear windows. Cleanup failed: $_"
             } finally {
                 $startup.Job.Dispose()
             }
@@ -89,7 +89,7 @@ function Start-PhoneWindow($Startup, [string]$Directory, [string]$Command) {
     if (-not $Startup.Job) { $Startup.Job = New-PhoneStartupJob }
     # Do not let a fast shell spawn a child before it joins this launch's job.
     # Keep the named event open until the service has started, even on a slow PC.
-    $name = "Local\CLEAR-" + [guid]::NewGuid().ToString("N")
+    $name = "Local\Clear-" + [guid]::NewGuid().ToString("N")
     $gate = [Threading.EventWaitHandle]::new($false, "AutoReset", $name)
     $Startup.Gates += $gate
     $run = "if ([Threading.EventWaitHandle]::OpenExisting('$name').WaitOne(30000)) { $Command }"

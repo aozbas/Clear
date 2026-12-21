@@ -14,8 +14,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from scripts import install_models as models
 
-CLASSIFIER = "CLEAR/ml/models/classifier.pt"
-FILTER = "CLEAR/ml/models/filter.pt"
+CLASSIFIER = "Clear/ml/models/classifier.pt"
+FILTER = "Clear/ml/models/filter.pt"
 
 
 class ModelSetupTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class ModelSetupTests(unittest.TestCase):
         self.root = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(redirect_stdout(io.StringIO()))
         self.errors = self.enterContext(redirect_stderr(io.StringIO()))
-        self.enterContext(patch.dict(os.environ, CLEAR_DATA_DIR=str(self.root)))
+        self.enterContext(patch.dict(os.environ, Clear_DATA_DIR=str(self.root)))
         self.enterContext(
             patch.multiple(
                 models.manifest,
@@ -38,7 +38,7 @@ class ModelSetupTests(unittest.TestCase):
         )
         self.classifier = self.root / "models" / "classifier.pt"
         self.gate = self.root / "models" / "filter.pt"
-        self.package = self.root / "CLEAR release.zip"
+        self.package = self.root / "Clear release.zip"
         config = SimpleNamespace(
             settings=SimpleNamespace(resolved_model_path=self.classifier, model_path="")
         )
@@ -58,9 +58,9 @@ class ModelSetupTests(unittest.TestCase):
         self.make_package(
             (CLASSIFIER, b"first"),
             (FILTER, b"second"),
-            ("CLEAR/ml/models/extra.pt", b"ignore"),
-            ("CLEAR/ml/models/../../../outside", b"ignore"),
-            ("CLEAR/Start-CLEAR.cmd", b"ignore"),
+            ("Clear/ml/models/extra.pt", b"ignore"),
+            ("Clear/ml/models/../../../outside", b"ignore"),
+            ("Clear/Start-Clear.cmd", b"ignore"),
         )
         self.assertEqual(models.main(["--archive", str(self.package)]), 0)
         self.assertEqual(self.classifier.read_bytes(), b"first")
@@ -77,7 +77,7 @@ class ModelSetupTests(unittest.TestCase):
         self.assertEqual(models.main([]), 1)
         self.assertIn("README.md", self.errors.getvalue())
         self.assertIn("scripts/install_models.py --archive", self.errors.getvalue())
-        self.assertIn("CLEAR-1.0.0.zip", self.errors.getvalue())
+        self.assertIn("Clear-1.0.0.zip", self.errors.getvalue())
         self.assertEqual(list(self.root.iterdir()), [])
 
     def test_existing_manual_file_is_kept_and_only_missing_model_installed(self):
@@ -90,23 +90,42 @@ class ModelSetupTests(unittest.TestCase):
         self.assertFalse(self.classifier.exists())
         self.assertEqual(self.gate.read_bytes(), b"second")
 
+    def test_existing_data_directories_still_work_after_rename(self):
+        project = self.root / "project"
+        key = "Clear_DATA_DIR"
+        with (
+            patch.object(models.manifest, "REPO_DIR", project),
+            patch.dict(os.environ, {key.upper(): str(self.root)}, clear=True),
+        ):
+            self.assertEqual(models.manifest.data_dir(), self.root)
+            os.environ[key] = str(project)
+            self.assertEqual(models.manifest.data_dir(), project)
+            os.environ.pop(key)
+            os.environ.pop(key.upper(), None)
+            legacy = self.root / ("Clear".upper() + "-data")
+            legacy.mkdir()
+            preferred = self.root / "Clear-data"
+            self.assertTrue(models.manifest.data_dir().samefile(legacy))
+            preferred.mkdir(exist_ok=True)
+            self.assertEqual(models.manifest.data_dir(), preferred)
+
     def test_windows_cache_is_shared_but_existing_and_explicit_locations_win(self):
         project = self.root / "project"
         local = self.root / "Local App Data"
-        cache = local / "CLEAR" / "models"
+        cache = local / "Clear" / "models"
         with (
             patch.object(models.manifest, "REPO_DIR", project),
-            patch.dict(os.environ, CLEAR_DATA_DIR="", LOCALAPPDATA=str(local)),
+            patch.dict(os.environ, Clear_DATA_DIR="", LOCALAPPDATA=str(local)),
         ):
             self.make_package()
             self.install()
             self.assertEqual((cache / "classifier.pt").read_bytes(), b"first")
             self.assertEqual((cache / "filter.pt").read_bytes(), b"second")
-            local_copy = self.root / "CLEAR-data" / "models" / "classifier.pt"
+            local_copy = self.root / "Clear-data" / "models" / "classifier.pt"
             local_copy.parent.mkdir(parents=True)
             local_copy.write_bytes(b"first")
             self.assertEqual(models.manifest.default_checkpoint_path(), local_copy)
-            os.environ["CLEAR_DATA_DIR"] = str(self.root)
+            os.environ["Clear_DATA_DIR"] = str(self.root)
             self.assertEqual(models.manifest.default_checkpoint_path(), self.classifier)
             self.assertEqual(models.manifest.photo_gate_path(), self.gate)
 
@@ -141,7 +160,7 @@ class ModelSetupTests(unittest.TestCase):
             self.assertEqual(list(self.classifier.parent.iterdir()), [])
 
     def test_rejects_missing_misplaced_and_duplicate_entries(self):
-        for path in ("ml/models/filter.pt", "CLEAR/ml/models/../models/filter.pt", "filter.pt"):
+        for path in ("ml/models/filter.pt", "Clear/ml/models/../models/filter.pt", "filter.pt"):
             self.make_package((CLASSIFIER, b"first"), (path, b"second"))
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "exactly one"):
                 self.install()
@@ -162,7 +181,7 @@ class ModelSetupTests(unittest.TestCase):
     def test_missing_and_damaged_archives_return_clean_errors(self):
         args = ["--archive", str(self.package)]
         self.assertEqual(models.main(args), 1)
-        self.assertIn("existing full CLEAR ZIP", self.errors.getvalue())
+        self.assertIn("existing full Clear ZIP", self.errors.getvalue())
         self.package.write_bytes(b"not a zip")
         self.assertEqual(models.main(args), 1)
         self.assertIn("damaged ZIP", self.errors.getvalue())

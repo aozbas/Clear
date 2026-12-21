@@ -1,8 +1,8 @@
-# CLEAR backend
+# Clear backend
 
 <p align="center"><b>Send one photo. Get six scores or a reason the scan stopped.</b></p>
 
-FastAPI processes each upload in memory and saves neither the image nor the response. The [iPhone app](../mobile/README.md) manages History. CLEAR is for education and cannot diagnose or rule out disease.
+FastAPI processes each upload in memory and saves neither the image nor the response. The [iPhone app](../mobile/README.md) manages History. Clear is for education and cannot diagnose or rule out disease.
 
 ## Run the models
 
@@ -10,7 +10,7 @@ For an iPhone, use the [Windows, macOS or Linux launcher](../README.md#run-it). 
 
 For a source checkout, install the matching [model files](#model-files) first. The full release already includes them.
 
-For the API alone on a Mac, run `./Start-CLEAR.command --install-only` from the project root. Apple silicon uses native PyPI wheels. Intel Macs use the same pinned CPU packages from conda-forge. To start the API on the Mac only, run the following in Terminal.
+For the API alone on a Mac, run `./Start-Clear.command --install-only` from the project root. Apple silicon uses native PyPI wheels. Intel Macs use the same pinned CPU packages from conda-forge. To start the API on the Mac only, run the following in Terminal.
 
 ```sh
 arch=$(uname -m)
@@ -36,12 +36,14 @@ python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --no-access-
 From a source checkout with the backend dependencies installed, point the [installer](../scripts/install_models.py) at the [full release](../README.md#clear). Replace the example path with the location of the downloaded archive.
 
 ```sh
-python -B scripts/install_models.py --archive "/path/to/CLEAR-1.0.0.zip"
+python -B scripts/install_models.py --archive "/path/to/Clear-1.0.0.zip"
 ```
 
 The installer reads only the two expected model files. It checks sizes and SHA-256 hashes against the [manifest](../ml/model.json) before installing missing files. Run it without `--archive` to verify an existing installation. Move any mismatched file aside before retrying. Restart the backend after replacing either file because it keeps loaded models in memory.
 
-CLEAR looks in `CLEAR_DATA_DIR/models/` (by default `../CLEAR-data/models/`), then `ml/models/`. On Windows, it also checks `%LOCALAPPDATA%\CLEAR\models` if `CLEAR_DATA_DIR` is unset. Missing models go into the Windows cache in that case, or the data directory’s `models/` folder otherwise.
+Clear looks in `Clear_DATA_DIR/models/` (by default `../Clear-data/models/`), then `ml/models/`. On Windows, it also checks `%LOCALAPPDATA%\Clear\models` if `Clear_DATA_DIR` is unset. Missing models go into the Windows cache in that case, or the data directory’s `models/` folder otherwise.
+
+Upgrading on a case-sensitive filesystem? Clear still recognizes the original all-caps variable and folder prefix. If both spellings exist, the new spelling takes precedence.
 
 ### Configuration
 
@@ -66,7 +68,7 @@ To stop the standalone API, press Ctrl+C in the server terminal.
 
 `POST /predictions/demo` accepts raw JPEG or PNG bytes with a matching `image/jpeg` or `image/png` content type. The default limits are 8 MiB and 25 million pixels.
 
-The classifier [checks its seventh output](../ml/decision.py) for unsupported images. A score of 0.50 or higher stops the scan. Otherwise, CLEAR drops that output and normalizes the six category scores to sum to 1.
+The classifier [checks its seventh output](../ml/decision.py) for unsupported images. A score of 0.50 or higher stops the scan. Otherwise, Clear drops that output and normalizes the six category scores to sum to 1.
 
 All four outcomes use HTTP 200. A `classification_available` response includes the top label, its score and all six category scores.
 
@@ -129,4 +131,4 @@ docker build -f backend/Dockerfile -t clear-backend:ci .
 docker run --rm clear-backend:ci python -m unittest discover -s backend/tests
 ```
 
-To serve predictions, publish port 8000 to localhost, mount the data directory read-only and set `CLEAR_DATA_DIR` to the mount path inside the container.
+To serve predictions, publish port 8000 to localhost, mount the data directory read-only and set `Clear_DATA_DIR` to the mount path inside the container.

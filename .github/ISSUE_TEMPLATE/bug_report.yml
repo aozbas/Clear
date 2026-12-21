@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a problem with setup, the iPhone app or the API.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For security or privacy concerns, follow the [private reporting steps](https://github.com/aozbas/Clear/blob/release/SECURITY.md).
+
+        Describe the problem in words. Leave out photos, medical information, QR codes, network addresses, credentials and raw logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem occur?
+      options:
+        - Download or setup
+        - Expo Go or phone connection
+        - Scan or results
+        - History
+        - Backend API
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Clear version or commit
+      description: Include whether you used the release ZIP or a source checkout.
+      placeholder: 1.0.0 release ZIP
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and version
+      description: For phone issues, include the iOS and Expo Go versions too.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: List the steps in order. If a scan is involved, use a synthetic image.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Summarize any error message and mention what you already tried.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I left photos, medical data and private details out of the title and report.
+          required: true

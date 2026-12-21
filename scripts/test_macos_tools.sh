@@ -96,7 +96,7 @@ for machine in arm64 x86_64; do
         expected_arch=x64 expected_platform=x86_64
     fi
     clear_macos_tools "$tools" setup
-    [[ $CLEAR_NODE_ARCH == "$expected_arch" && $CLEAR_PYTHON == "$tools/"*-"$expected_arch"/bin/python3.13 ]] || exit 1
+    [[ $Clear_NODE_ARCH == "$expected_arch" && $Clear_PYTHON == "$tools/"*-"$expected_arch"/bin/python3.13 ]] || exit 1
     [[ $(type -P node) == "$tools/"*-"$expected_arch"/bin/node && $(type -P npm) == "${PATH%%:*}/npm" ]] || exit 1
     PATH=$original
     clear_macos_tools "$tools" validate
@@ -107,13 +107,13 @@ make_runtime "$scratch/intel" x86_64 x64 22.13.0
 translated=1
 PATH="$scratch/intel/bin:$original"
 clear_macos_tools "$tools" setup
-[[ $CLEAR_NODE_ARCH == arm64 && $CLEAR_PYTHON == "$tools/"*-arm64/bin/python3.13 ]] || exit 1
+[[ $Clear_NODE_ARCH == arm64 && $Clear_PYTHON == "$tools/"*-arm64/bin/python3.13 ]] || exit 1
 [[ $(type -P node) == "$tools/"*-arm64/bin/node && $(wc -l <"$scratch/downloads") -eq 4 ]] || exit 1
 
 make_runtime "$scratch/native" arm64 arm64 22.13.0
 PATH="$scratch/native/bin:$original"
 clear_macos_tools "$tools" validate
-[[ $CLEAR_PYTHON == "$scratch/native/bin/python3.13" && $(type -P node) == "$scratch/native/bin/node" ]] || exit 1
+[[ $Clear_PYTHON == "$scratch/native/bin/python3.13" && $(type -P node) == "$scratch/native/bin/node" ]] || exit 1
 for version in 22.12.9 24.0.0; do
     make_runtime "$scratch/native" arm64 arm64 "$version"
     expect_failure clear_macos_tools "$scratch/no-cache" validate

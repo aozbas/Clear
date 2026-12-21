@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest an improvement or share why a hosted demo would help.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe how you would use Clear. Leave out photos, medical information and private details.
+        For security or privacy concerns, follow the [private reporting steps](https://github.com/aozbas/Clear/blob/release/SECURITY.md).
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: If you’d use a hosted demo, tell us what makes local setup difficult.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What change would help?
+      description: If you have an idea, describe how it would work.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Before submitting
+      options:
+        - label: I left photos, medical data and private details out of the title and request.
+          required: true

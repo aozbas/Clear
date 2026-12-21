@@ -4,9 +4,9 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot "phone_services.ps1")
-$wrapper = Get-Content -LiteralPath (Join-Path $root "Start-CLEAR.cmd") -Raw
+$wrapper = Get-Content -LiteralPath (Join-Path $root "Start-Clear.cmd") -Raw
 if (-not $wrapper.Contains('-File "%~dp0scripts\start_clear.ps1" %*')) {
-    throw "Start-CLEAR.cmd must pass arguments to the CLEAR launcher."
+    throw "Start-Clear.cmd must pass arguments to the Clear launcher."
 }
 foreach ($file in "scripts\start_clear.ps1", "backend\run_for_phone.ps1") {
     $errors = $null
@@ -116,7 +116,7 @@ Assert-True (Test-RunningPhoneService 8081 $ip "Expo" $root $metroPath $null) "V
 
 # Stub the process and job APIs. Only a new window can join the launch's job.
 & {
-    $projectRoot = "C:\Test User's CLEAR"
+    $projectRoot = "C:\Test User's Clear"
     $mobileDir = Join-Path $projectRoot "mobile"
     $python = "C:\Test User's Tools\python.exe"
     $nodePath = "C:\Node"

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Start CLEAR
-Comment=Run CLEAR and both trained models for your iPhone
+Name=Start Clear
+Comment=Run Clear and both trained models for your iPhone
 Icon=utilities-terminal
 Terminal=true
 Exec=bash -c "[[ \\$1 = /* ]] && cd -- \\"\\${1%%/*}/\\" && exec bash ./start-clear.sh --desktop" clear %k

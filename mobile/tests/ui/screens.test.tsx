@@ -570,7 +570,7 @@ describe('About tab', () => {
 
     expect(screen.getByText(/368 MB.*16.4 MB.*39 ms.*351.6 MB.*180 ms/)).toBeOnTheScreen();
     expect(
-      screen.getByText(/^CLEAR is an educational project\. It can miss melanoma\./),
+      screen.getByText(/^Clear is an educational project\. It can miss melanoma\./),
     ).toBeOnTheScreen();
     expect(screen.getByText(/not the chance of disease/)).toBeOnTheScreen();
     expect(
@@ -588,7 +588,7 @@ describe('About tab', () => {
     expect(screen.getByText(/Related photos crossed/)).toBeOnTheScreen();
     expect(
       screen.getByText(
-        /^An offline test applied CLEAR’s display rules.*MCR-SL.*220 spots on 59 people/,
+        /^An offline test applied Clear’s display rules.*MCR-SL.*220 spots on 59 people/,
       ),
     ).toBeOnTheScreen();
   });
@@ -803,7 +803,7 @@ describe('first launch notice', () => {
   test('shows what the app does, then the notice', async () => {
     await render(<WelcomeSheet />);
 
-    expect(screen.getByRole('header', { name: 'Welcome to CLEAR' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Welcome to Clear' })).toBeOnTheScreen();
     for (const title of ['Scan a Spot', 'Where Your Photo Goes', 'History on This Phone']) {
       // Each row is read by VoiceOver as one item: its title, then its line of text.
       expect(screen.getByLabelText(new RegExp(`^${title}\\. \\S`))).toBeOnTheScreen();
@@ -819,13 +819,13 @@ describe('first launch notice', () => {
 
     expect(screen.getByLabelText(/^Scan a Spot\./)).toHaveProp('accessible', true);
     const tree = JSON.stringify(screen.toJSON());
-    expect(tree.indexOf('Not a medical device')).toBeGreaterThan(tree.indexOf('Welcome to CLEAR'));
+    expect(tree.indexOf('Not a medical device')).toBeGreaterThan(tree.indexOf('Welcome to Clear'));
     expect(tree.indexOf('Acknowledge')).toBeGreaterThan(tree.indexOf('Not a medical device'));
     const page = screen.toJSON() as { type: string; props: { scrollEnabled?: boolean } };
     expect(page.type).toBe('RCTScrollView');
     expect(page.props.scrollEnabled).not.toBe(false);
     // Grows with Larger Text like iOS's large titles, not 3.5 times over.
-    expect(screen.getByRole('header', { name: 'Welcome to CLEAR' })).toHaveProp(
+    expect(screen.getByRole('header', { name: 'Welcome to Clear' })).toHaveProp(
       'dynamicTypeRamp',
       'largeTitle',
     );

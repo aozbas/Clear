@@ -218,7 +218,7 @@ export function ScanCamera({ onCapture, onPickLibrary, disabled = false }: Props
         </Text>
         <Text style={[text.body, { textAlign: 'center' }]}>
           {permission.canAskAgain
-            ? 'CLEAR uses the camera only while you scan.'
+            ? 'Clear uses the camera only while you scan.'
             : 'Camera access is off. Turn it on in Settings, or choose a photo instead.'}
         </Text>
         {permission.canAskAgain ? (

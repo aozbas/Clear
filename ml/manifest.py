@@ -77,10 +77,20 @@ if PHOTO_GATE is None:  # fail closed: without the gate every photo would reach 
     raise ValueError("model.json must name a photo_gate.")
 
 
+def _configured_data_dir() -> str | None:
+    # Existing installations can still have the original all-caps variable.
+    key = "Clear_DATA_DIR"
+    return os.environ.get(key, os.environ.get(key.upper()))
+
+
 def data_dir() -> Path:
-    """Where weights and datasets live: CLEAR_DATA_DIR, else a sibling CLEAR-data folder."""
-    configured = os.environ.get("CLEAR_DATA_DIR")
-    return Path(configured) if configured else REPO_DIR.parent / "CLEAR-data"
+    """Use the configured directory or the sibling Clear-data folder."""
+    configured = _configured_data_dir()
+    if configured:
+        return Path(configured)
+    preferred = REPO_DIR.parent / "Clear-data"
+    legacy = REPO_DIR.parent / ("Clear".upper() + "-data")
+    return legacy if not preferred.exists() and legacy.is_dir() else preferred
 
 
 def _find(file_name: str) -> Path:
@@ -90,8 +100,8 @@ def _find(file_name: str) -> Path:
         if candidate.is_file():
             return candidate
     local = os.environ.get("LOCALAPPDATA")
-    if local and not os.environ.get("CLEAR_DATA_DIR"):
-        return Path(local) / "CLEAR" / "models" / file_name
+    if local and not _configured_data_dir():
+        return Path(local) / "Clear" / "models" / file_name
     return data_dir() / "models" / file_name
 
 

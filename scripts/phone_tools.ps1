@@ -72,7 +72,7 @@ function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
         $folder = Join-Path $Root "python-3.13.17"
         $file = Join-Path $folder "tools\python.exe"
         if (-not (Test-Path -LiteralPath $folder) -and -not $ValidateOnly) {
-            Write-Host "  Installing Python 3.13 for CLEAR (15 MB)..."
+            Write-Host "  Installing Python 3.13 for Clear (15 MB)..."
             Install-PhoneTool $folder "https://api.nuget.org/v3-flatcontainer/python/3.13.17/python.3.13.17.nupkg" SHA512 `
                 "0E667928BB4F19573C6CD88F65133B2E07B243A5C716F335B56AA66BB9EC6F82328256D22C3A29E23A0276AC5C6A6D786211FEAB524890AD1E56629196C6B29C"
         }
@@ -89,7 +89,7 @@ function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
         $nodeDir = Join-Path $folder "node-v22.24.0-win-x64"
         $file = Join-Path $nodeDir "node.exe"
         if (-not (Test-Path -LiteralPath $folder) -and -not $ValidateOnly) {
-            Write-Host "  Installing Node.js and npm for CLEAR (36 MB)..."
+            Write-Host "  Installing Node.js and npm for Clear (36 MB)..."
             Install-PhoneTool $folder "https://nodejs.org/dist/v22.24.0/node-v22.24.0-win-x64.zip" SHA256 `
                 "4263b6f719b291ceec663d4416100e745429f3981e76eb97d362409e635e3366"
         }

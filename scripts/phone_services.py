@@ -1,4 +1,4 @@
-"""Find a LAN address or run CLEAR's API and interactive Expo Go server on Linux or macOS."""
+"""Find a LAN address or run Clear's API and interactive Expo Go server on Linux or macOS."""
 
 import argparse
 import http.client
@@ -196,7 +196,7 @@ def supervise(address: str, identity: dict) -> int:
     }
     try:
         print(
-            "Starting CLEAR. Expo may listen on all network adapters.\n"
+            "Starting Clear. Expo may listen on all network adapters.\n"
             "Photos travel over unencrypted HTTP. Use non-sensitive samples on a trusted LAN.",
             flush=True,
         )
@@ -227,7 +227,7 @@ def supervise(address: str, identity: dict) -> int:
         deadline = time.monotonic() + 180
         while not stopped:
             if api.poll() is not None:
-                raise RuntimeError("The CLEAR backend stopped. Check the errors above.")
+                raise RuntimeError("The Clear backend stopped. Check the errors above.")
             if expo and expo.poll() is not None:
                 if started and expo.returncode in (0, -signal.SIGINT, 130):
                     return 0
@@ -296,8 +296,8 @@ def main() -> int:
 
         return supervise(address, expected_identity(False))
     except (ImportError, OSError, RuntimeError, ValueError) as error:
-        print(f"CLEAR could not start. {error}", file=sys.stderr)
-        if not args.address and os.getenv("CLEAR_DESKTOP") == "1" and sys.stdin.isatty():
+        print(f"Clear could not start. {error}", file=sys.stderr)
+        if not args.address and os.getenv("Clear_DESKTOP") == "1" and sys.stdin.isatty():
             with suppress(EOFError, KeyboardInterrupt):
                 input("Press Enter to close this window.")
         return 1

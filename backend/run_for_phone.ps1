@@ -14,7 +14,7 @@ param(
     [switch]$ValidateOnly
 )
 
-# Starts the CLEAR backend on this computer so an iPhone on the same Wi-Fi can reach it.
+# Starts the Clear backend on this computer so an iPhone on the same Wi-Fi can reach it.
 # Usage: .\backend\run_for_phone.ps1 -LanIp 192.168.1.42
 # Use -Mock only when testing scripted responses without models.
 
@@ -25,7 +25,7 @@ $projectRoot = Split-Path -Parent $PSScriptRoot
 $checker = Join-Path $PSScriptRoot "check_ready.py"
 $dependencies = Join-Path $projectRoot "scripts\phone_dependencies.py"
 . (Join-Path $projectRoot "scripts\phone_services.ps1")
-$runtimeRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "CLEAR\phone-backend-venv"
+$runtimeRoot = Join-Path ([Environment]::GetFolderPath("LocalApplicationData")) "Clear\phone-backend-venv"
 $runtimePython = Join-Path $runtimeRoot "Scripts\python.exe"
 if ($ValidateOnly) { $NoInstall = $true }
 
@@ -72,7 +72,7 @@ try {
     Set-PhoneNetworkEnvironment $LanIp
 
     if (-not $NoInstall -and -not (Test-BackendEnvironment)) {
-        Write-Host "Setting up CLEAR's Python environment..."
+        Write-Host "Setting up Clear's Python environment..."
         New-Item -ItemType Directory -Path (Split-Path -Parent $runtimeRoot) -Force | Out-Null
         & $systemPython.Source -m venv $runtimeRoot
         if ($LASTEXITCODE -ne 0) { throw "The backend runtime could not be created." }
@@ -107,7 +107,7 @@ try {
     }
     Write-Output "Backend starting at http://${LanIp}:8000. Access logging is off. Press Ctrl+C to stop."
     Write-Output "Use only synthetic, public, or otherwise non-sensitive test images."
-    if ($Host.Name -eq "ConsoleHost") { $Host.UI.RawUI.WindowTitle = "CLEAR backend" }
+    if ($Host.Name -eq "ConsoleHost") { $Host.UI.RawUI.WindowTitle = "Clear backend" }
     if ($Mock) {
         Write-Output "TEST MODE. Responses are simulated. No models are loaded."
         & $runtimePython -B -m backend.mock_server --host $LanIp --port 8000

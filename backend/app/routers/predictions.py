@@ -103,7 +103,7 @@ def _abstention(
     response_model=ExperimentalClassificationResponse,
     summary="Return one transient experimental outcome",
     description=(
-        "Accepts one raw JPEG or PNG request body. CLEAR processes it transiently and returns "
+        "Accepts one raw JPEG or PNG request body. Clear processes it transiently and returns "
         "one experimental classification or an explicit abstention without storing the image or "
         "result. This is not a diagnosis."
     ),
@@ -207,7 +207,7 @@ async def create_demo_prediction(
         message=(
             "Simulated result. No model was run."
             if predictor.mode == "mock"
-            else "Experimental result only. The CLEAR backend does not save the image or result."
+            else "Experimental result only. The Clear backend does not save the image or result."
         ),
         mode=predictor.mode,
         model_version=predictor.model_version,
