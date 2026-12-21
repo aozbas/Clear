@@ -53,6 +53,10 @@
   "overrides": {
     "glob": "14.0.9",
     "minimatch": "11.0.19",
+    "parse5@7": "8.1.1",
+    "simple-plist@1": {
+      "plist": "5.2.2"
+    },
     "test-exclude@6": "7.0.2"
   },
   "jest": {

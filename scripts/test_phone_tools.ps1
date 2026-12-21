@@ -18,6 +18,19 @@ Assert-Failure { Confirm-PhoneArchive $abc SHA512 $digest } "verification failed
 Assert-Failure { Confirm-PhoneArchive @(1, 2, 3) SHA256 $digest } "verification failed"
 if (Test-PhonePython "C:\Microsoft\WindowsApps\python.exe") { throw "Accepted the Store shortcut." }
 
+# Run the real probe with simulated Windows extension ABIs, without installing other Pythons.
+function Invoke-TestPythonAbi {
+    $probe = $args[-1]
+    & python.exe -I -B -c "import sysconfig; sysconfig.get_config_vars()['SOABI'] = '$abi'; $probe"
+}
+foreach ($abi in "cp313-win_amd64", "cp313t-win_amd64", "cp313-win_arm64", "cp312-win_amd64") {
+    $compatible = $abi -eq "cp313-win_amd64"
+    if ((Test-PhonePython Invoke-TestPythonAbi) -ne $compatible -or
+        (Test-PhonePython Invoke-TestPythonAbi -Runtime) -ne $compatible) {
+        throw "Incorrect Python compatibility result for $abi."
+    }
+}
+
 $root = "C:\Offline Tools"
 $installed = @{}
 $downloads = @()

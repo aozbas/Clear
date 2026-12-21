@@ -44,11 +44,13 @@ function Install-PhoneTool([string]$Folder, [string]$Url, [string]$Algorithm, [s
     }
 }
 
-function Test-PhonePython([string]$File) {
+function Test-PhonePython([string]$File, [switch]$Runtime) {
     # Avoid opening the Microsoft Store when Windows has only the python.exe shortcut.
     if (-not $File -or $File -like "*\Microsoft\WindowsApps\python.exe") { return $false }
+    # The pinned CPU wheels require regular x64 CPython 3.13. Free-threaded builds use cp313t.
+    $modules = if ($Runtime) { "pip" } else { "venv, ensurepip" }
     try {
-        & $File -I -B -c "import sys, venv, ensurepip; sys.exit(sys.version_info[:2] != (3, 13) or sys.maxsize < 2**32)" 2>$null
+        & $File -I -B -c "import sys, sysconfig, $modules; sys.exit(sysconfig.get_config_var('SOABI') != 'cp313-win_amd64')" 2>$null
         return $LASTEXITCODE -eq 0
     } catch { return $false }
 }
@@ -77,7 +79,7 @@ function Get-PhoneTools([string]$Root, [switch]$ValidateOnly) {
                 "0E667928BB4F19573C6CD88F65133B2E07B243A5C716F335B56AA66BB9EC6F82328256D22C3A29E23A0276AC5C6A6D786211FEAB524890AD1E56629196C6B29C"
         }
         if (-not (Test-PhonePython $file)) {
-            throw "Python 3.13 (64-bit) is missing or incomplete. Run normal setup or check $folder."
+            throw "Standard CPython 3.13 (Windows x64) is missing or incomplete. Run normal setup or check $folder."
         }
         $python = Get-Command $file -CommandType Application -ErrorAction Stop
     }
